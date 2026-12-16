@@ -142,3 +142,144 @@ export async function sha256Hex(input: string | Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", toArrayBuffer(data));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+const BINARY_MAGIC = new Uint8Array([0x4f, 0x4a, 0x54, 0x31]); // "OJT1"
+const PBKDF2_ITERATIONS = 310_000;
+
+export async function encryptAesGcmBytes(
+  rawKey: Uint8Array,
+  plaintext: Uint8Array,
+  aad?: string,
+): Promise<{ iv: Uint8Array; ct: Uint8Array }> {
+  const key = await importAesGcmKey(rawKey, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      tagLength: 128,
+      ...(aad ? { additionalData: toArrayBuffer(textEncoder.encode(aad)) } : {}),
+    },
+    key,
+    toArrayBuffer(plaintext),
+  );
+  return { iv, ct: new Uint8Array(encrypted) };
+}
+
+export async function decryptAesGcmBytes(
+  rawKey: Uint8Array,
+  iv: Uint8Array,
+  ct: Uint8Array,
+  aad?: string,
+): Promise<Uint8Array> {
+  if (iv.length !== 12) {
+    throw new Error("Invalid AES-256-GCM IV length.");
+  }
+  const key = await importAesGcmKey(rawKey, ["decrypt"]);
+  const decrypted = await crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: toArrayBuffer(iv),
+      tagLength: 128,
+      ...(aad ? { additionalData: toArrayBuffer(textEncoder.encode(aad)) } : {}),
+    },
+    key,
+    toArrayBuffer(ct),
+  );
+  return new Uint8Array(decrypted);
+}
+
+export async function encryptBinaryAtRest(
+  plaintext: Uint8Array,
+  aad: string,
+): Promise<Uint8Array> {
+  const rawKey = parseKeyBytes(getBackendEnv().dataEncryptionKey);
+  const { iv, ct } = await encryptAesGcmBytes(rawKey, plaintext, aad);
+  const out = new Uint8Array(BINARY_MAGIC.length + iv.length + ct.length);
+  out.set(BINARY_MAGIC, 0);
+  out.set(iv, BINARY_MAGIC.length);
+  out.set(ct, BINARY_MAGIC.length + iv.length);
+  return out;
+}
+
+export async function decryptBinaryAtRest(
+  payload: Uint8Array,
+  aad: string,
+): Promise<Uint8Array> {
+  if (payload.length < 4 + 12 + 16) {
+    throw new Error("Encrypted binary payload is truncated.");
+  }
+  for (let i = 0; i < 4; i += 1) {
+    if (payload[i] !== BINARY_MAGIC[i]) {
+      throw new Error("Invalid binary encryption envelope header.");
+    }
+  }
+  const iv = payload.subarray(4, 16);
+  const ct = payload.subarray(16);
+  const rawKey = parseKeyBytes(getBackendEnv().dataEncryptionKey);
+  return await decryptAesGcmBytes(rawKey, iv, ct, aad);
+}
+
+export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    toArrayBuffer(textEncoder.encode(password)),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const derived = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: toArrayBuffer(salt),
+      iterations: PBKDF2_ITERATIONS,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    256,
+  );
+  return `pbkdf2_sha256$${PBKDF2_ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(new Uint8Array(derived))}`;
+}
+
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [alg, iterStr, saltB64, hashB64] = stored.split("$");
+  if (alg !== "pbkdf2_sha256" || !iterStr || !saltB64 || !hashB64) {
+    return false;
+  }
+  const iterations = Number.parseInt(iterStr, 10);
+  if (!Number.isFinite(iterations) || iterations < 100_000) {
+    return false;
+  }
+  const salt = fromBase64Url(saltB64);
+  const expected = fromBase64Url(hashB64);
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    toArrayBuffer(textEncoder.encode(password)),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const derived = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: toArrayBuffer(salt),
+      iterations,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    expected.length * 8,
+  );
+  return constantTimeEqual(new Uint8Array(derived), expected);
+}
