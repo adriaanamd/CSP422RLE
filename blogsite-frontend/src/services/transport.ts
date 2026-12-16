@@ -182,7 +182,7 @@ async function decryptPayload<T>(
   const ct = base64UrlToBytes(envelope.ct);
   const decrypted = await crypto.subtle.decrypt(
     {
-      name: "AES-256-GCM",
+      name: "AES-GCM",
       iv: toArrayBuffer(iv),
       tagLength: 128,
       additionalData: toArrayBuffer(textEncoder.encode(expectedAad)),
