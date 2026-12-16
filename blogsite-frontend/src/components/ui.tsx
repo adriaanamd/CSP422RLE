@@ -1,17 +1,19 @@
 import {
   cloneElement,
   isValidElement,
+  useState,
   type ButtonHTMLAttributes,
   type ReactElement,
   type ReactNode,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { BookOpen, Moon, Sun, X, ImageOff } from "lucide-react";
-import { Link } from "../lib/navigation";
-import { useStore } from "../services/store";
-import { useState } from "react";
+import { BookOpen, ImageOff, Moon, Sun, X } from "lucide-react";
 import { cva } from "class-variance-authority";
 import { twMerge } from "tailwind-merge";
+import { Link } from "../lib/navigation";
+import { useStore } from "../services/store";
+
+type ButtonVariant = "primary" | "solid" | "outline" | "ghost";
 
 export const btn = cva(
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60",
@@ -23,23 +25,33 @@ export const btn = cva(
         outline: "border border-line bg-surface hover:bg-tint",
         ghost: "hover:bg-tint",
       },
-      size: { normal: "", icon: "min-w-11 px-2" },
+      size: {
+        normal: "",
+        icon: "min-w-11 px-2",
+      },
     },
-    defaultVariants: { variant: "outline", size: "normal" },
+    defaultVariants: {
+      variant: "outline",
+      size: "normal",
+    },
   },
 );
+
+export const field =
+  "min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted";
+
+export const panel = "rounded-xl border border-line bg-surface";
+
 export function Button({
   variant,
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "solid" | "outline" | "ghost";
+  variant?: ButtonVariant;
 }) {
   return <button type="button" {...props} className={twMerge(btn({ variant }), className)} />;
 }
-export const field =
-  "min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted";
-export const panel = "rounded-xl border border-line bg-surface";
+
 export function Field({
   label,
   children,
@@ -67,6 +79,7 @@ export function Field({
     </label>
   );
 }
+
 export function Badge({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex w-fit items-center rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-accent">
@@ -74,6 +87,7 @@ export function Badge({ children }: { children: ReactNode }) {
     </span>
   );
 }
+
 export function Brand() {
   return (
     <Link
@@ -87,8 +101,10 @@ export function Brand() {
     </Link>
   );
 }
+
 export function Theme() {
   const { dark, toggleTheme } = useStore();
+
   return (
     <Button
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
@@ -100,11 +116,16 @@ export function Theme() {
     </Button>
   );
 }
+
 export function Photo({ src, alt, className }: { src: string; alt: string; className?: string }) {
   const [failed, setFailed] = useState("");
-  return src && failed !== src ? (
-    <img src={src} alt={alt} onError={() => setFailed(src)} className={className} />
-  ) : (
+  const showImage = Boolean(src) && failed !== src;
+
+  if (showImage) {
+    return <img src={src} alt={alt} onError={() => setFailed(src)} className={className} />;
+  }
+
+  return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- This is an accessible image placeholder.
     <div
       className={twMerge("grid place-items-center bg-tint text-muted", className)}
@@ -115,6 +136,7 @@ export function Photo({ src, alt, className }: { src: string; alt: string; class
     </div>
   );
 }
+
 export function Heading({
   title,
   description,
@@ -134,11 +156,13 @@ export function Heading({
     </div>
   );
 }
+
 export function Notice({ children }: { children: ReactNode }) {
   return (
     <output className="block rounded-lg border border-line bg-tint p-3 text-ink">{children}</output>
   );
 }
+
 export function Modal({
   title,
   open,
@@ -147,7 +171,7 @@ export function Modal({
 }: {
   title: string;
   open: boolean;
-  onOpenChange: (v: boolean) => void;
+  onOpenChange: (value: boolean) => void;
   children: ReactNode;
 }) {
   return (

@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { Outlet, useLocation } from "../lib/navigation";
 import { btn, Notice } from "../components/ui";
-import { Link } from "../lib/navigation";
+import { Link, Outlet, useLocation } from "../lib/navigation";
 
 export default function RootLayout() {
   const { pathname } = useLocation();

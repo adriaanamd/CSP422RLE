@@ -1,4 +1,5 @@
 export type Role = "student" | "adviser";
+
 export type Status =
   | "Not started"
   | "Clocked in"
@@ -6,6 +7,7 @@ export type Status =
   | "Pending reconciliation"
   | "Credited"
   | "Corrected";
+
 export type Evidence = {
   key: string;
   bytes: number;
@@ -15,6 +17,7 @@ export type Evidence = {
   reported: string;
   revision: number;
 };
+
 export type Day = {
   id: string;
   date: string;
@@ -29,6 +32,12 @@ export type Day = {
   outImage?: Evidence;
   reference?: string;
 };
+
+export type PostEvent = {
+  date: string;
+  type: "views" | "likes" | "plays";
+};
+
 export type Post = {
   id: string;
   slug: string;
@@ -44,8 +53,9 @@ export type Post = {
   views: number;
   likes: number;
   plays: number;
-  events: { date: string; type: "views" | "likes" | "plays" }[];
+  events: PostEvent[];
 };
+
 export type Comment = {
   id: string;
   postId: string;
@@ -54,6 +64,7 @@ export type Comment = {
   date: string;
   status: "Pending" | "Approved" | "Rejected";
 };
+
 export type Profile = {
   company: string;
   logo: string;
@@ -76,12 +87,14 @@ export type Profile = {
   weekends: boolean;
   publicPlacement: string;
 };
+
 export type Invitation = {
   email: string;
   token: string;
   created: string;
   status: "Pending" | "Accepted" | "Revoked";
 };
+
 export type Audit = {
   id: string;
   date: string;
@@ -94,13 +107,20 @@ export type Audit = {
   before?: unknown;
   after?: unknown;
 };
+
+export type AdviserAccount = {
+  email: string;
+  name: string;
+  passwordHash: string;
+};
+
 export type State = {
   days: Day[];
   posts: Post[];
   comments: Comment[];
   profile: Profile;
   invitation?: Invitation;
-  adviserAccount?: { email: string; name: string; passwordHash: string };
+  adviserAccount?: AdviserAccount;
   audit: Audit[];
   reacted: string[];
 };

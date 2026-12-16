@@ -1,5 +1,10 @@
-import { useCallback, useEffect } from "react";
-import type { AnchorHTMLAttributes, ComponentType, ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  type AnchorHTMLAttributes,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import {
   Link as RouterLink,
   Outlet,
@@ -10,6 +15,13 @@ import {
 
 type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   to: string;
+};
+
+type NavLinkClassName = string | ((state: { isActive: boolean }) => string);
+
+type NavigateOptions = {
+  replace?: boolean;
+  state?: unknown;
 };
 
 const UntypedRouterLink = RouterLink as unknown as ComponentType<LinkProps>;
@@ -26,7 +38,7 @@ export function NavLink({
   ...props
 }: Omit<LinkProps, "className"> & {
   end?: boolean;
-  className?: string | ((state: { isActive: boolean }) => string);
+  className?: NavLinkClassName;
   children?: ReactNode;
 }) {
   const { pathname } = useLocation();
@@ -53,8 +65,12 @@ export function useNavigate() {
   const navigate = useRouterNavigate();
 
   return useCallback(
-    (to: string, options?: { replace?: boolean; state?: unknown }) =>
-      navigate({ to: to as never, replace: options?.replace, state: options?.state as never }),
+    (to: string, options?: NavigateOptions) =>
+      navigate({
+        to: to as never,
+        replace: options?.replace,
+        state: options?.state as never,
+      }),
     [navigate],
   );
 }
@@ -63,11 +79,14 @@ export function useParams<
   T extends Record<string, string | undefined> = Record<string, string | undefined>,
 >() {
   const state = useRouterState();
-  return (state.matches.at(-1)?.params ?? {}) as T;
+  const currentMatch = state.matches.at(-1);
+
+  return (currentMatch?.params ?? {}) as T;
 }
 
 export function useSearchParams() {
   const { search } = useLocation();
+
   return [new URLSearchParams(search)] as const;
 }
 

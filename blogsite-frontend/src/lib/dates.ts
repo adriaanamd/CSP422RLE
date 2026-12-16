@@ -1,5 +1,13 @@
 export const tz = "Asia/Manila";
-export function localValue(date = new Date()) {
+
+const DAY_IN_MILLISECONDS = 86_400_000;
+const MANILA_OFFSET = "+08:00";
+
+function datePart(parts: Intl.DateTimeFormatPart[], type: string): string {
+  return parts.find((part) => part.type === type)?.value ?? "";
+}
+
+export function localValue(date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: tz,
     year: "numeric",
@@ -9,32 +17,65 @@ export function localValue(date = new Date()) {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(date);
-  const part = (key: string) => parts.find((p) => p.type === key)?.value;
-  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+
+  const year = datePart(parts, "year");
+  const month = datePart(parts, "month");
+  const day = datePart(parts, "day");
+  const hour = datePart(parts, "hour");
+  const minute = datePart(parts, "minute");
+
+  return `${year}-${month}-${day}T${hour}:${minute}`;
 }
-export const today = () => localValue().slice(0, 10);
-export const dateOffset = (n: number) => todayFrom(new Date(Date.now() + n * 86400000));
-export const todayFrom = (d: Date) => localValue(d).slice(0, 10);
-export const pretty = (s: string) =>
-  s
-    ? new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        timeZone: tz,
-      }).format(new Date(s.length === 10 ? s + "T00:00:00+08:00" : s))
-    : "—";
-export const clock = (s: string) =>
-  s
-    ? new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }).format(
-        new Date(s),
-      )
-    : "—";
-export const duration = (n: number) => `${Math.floor(n / 60)}h ${n % 60}m`;
-export const toUTC = (s: string) => {
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(s)) throw Error("Enter a valid date and time.");
-  const date = new Date(s + ":00+08:00");
-  if (!Number.isFinite(+date) || localValue(date) !== s)
+
+export const today = (): string => localValue().slice(0, 10);
+
+export const dateOffset = (days: number): string =>
+  todayFrom(new Date(Date.now() + days * DAY_IN_MILLISECONDS));
+
+export const todayFrom = (date: Date): string => localValue(date).slice(0, 10);
+
+export function pretty(value: string): string {
+  if (!value) {
+    return "—";
+  }
+
+  const dateValue = value.length === 10 ? `${value}T00:00:00${MANILA_OFFSET}` : value;
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: tz,
+  }).format(new Date(dateValue));
+}
+
+export function clock(value: string): string {
+  if (!value) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: tz,
+  }).format(new Date(value));
+}
+
+export const duration = (minutes: number): string =>
+  `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+
+export function toUTC(value: string): string {
+  const datePattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/;
+
+  if (!datePattern.test(value)) {
     throw Error("Enter a valid date and time.");
+  }
+
+  const date = new Date(`${value}:00${MANILA_OFFSET}`);
+
+  if (!Number.isFinite(+date) || localValue(date) !== value) {
+    throw Error("Enter a valid date and time.");
+  }
+
   return date.toISOString();
-};
+}

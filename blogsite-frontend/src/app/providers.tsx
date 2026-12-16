@@ -11,7 +11,11 @@ const queryClient = new QueryClient({
   },
 });
 
-export default function AppProviders({ children }: { children: ReactNode }) {
+type AppProvidersProps = {
+  children: ReactNode;
+};
+
+export default function AppProviders({ children }: AppProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <RootStore>{children}</RootStore>
