@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Field, Modal, Notice, field } from "../../components/ui";
 import { clock, duration, localValue, pretty, toUTC } from "../../lib/dates";
+import { backendApi } from "../../services/api";
 import { evidenceStorage } from "../../services/evidence";
 import { useStore } from "../../services/store";
 import type { Day, Evidence } from "../../types/domain";
@@ -24,7 +25,7 @@ const titles: Record<Mode, string> = {
 };
 
 export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
-  const { state, update } = useStore();
+  const { state, mutateState } = useStore();
   const [now, setNow] = useState(() => new Date());
   const [inValue, setIn] = useState(day ? localValue(new Date(day.inAt)) : localValue());
   const [outValue, setOut] = useState(day?.outAt ? localValue(new Date(day.outAt)) : localValue());
@@ -109,34 +110,25 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
     }
   }
 
-  function saveCredit(): void {
+  async function saveCredit(): Promise<void> {
     if (!day) {
       return;
     }
 
     validateCredit();
 
-    const next: Day = {
-      ...day,
+    const res = await backendApi.attendance.reconcile({
+      dayId: day.id,
+      expectedVersion: day.version ?? 1,
       credited,
       reference: reference.trim(),
-      status: "Credited",
-    };
+    });
 
-    update(
-      (state) => ({
-        ...state,
-        days: state.days.map((currentDay) => (currentDay.id === day.id ? next : currentDay)),
-      }),
-      {
-        action: "Reconciled",
-        entity: "Attendance",
-        record: day.date,
-        summary: `Recorded ${duration(credited)} of credit against ${reference.trim()}.`,
-        before: day,
-        after: next,
-      },
-    );
+    mutateState((current) => ({
+      ...current,
+      days: current.days.map((currentDay) => (currentDay.id === day.id ? res.day : currentDay)),
+      audit: [res.auditEvent, ...current.audit],
+    }));
   }
 
   async function saveAttendance(savedEvidence: Evidence[]): Promise<void> {
@@ -152,6 +144,9 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
 
     validateDay(next, state.days);
 
+    let uploadedIn: Evidence | undefined;
+    let uploadedOut: Evidence | undefined;
+
     if (blob) {
       const isOut = mode === "out";
       const evidence = await evidenceStorage.save(
@@ -161,11 +156,10 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
       );
 
       savedEvidence.push(evidence);
-
       if (isOut) {
-        next.outImage = evidence;
+        uploadedOut = evidence;
       } else {
-        next.inImage = evidence;
+        uploadedIn = evidence;
       }
     }
 
@@ -177,41 +171,41 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
       );
 
       savedEvidence.push(evidence);
-      next.outImage = evidence;
+      uploadedOut = evidence;
     }
 
-    if (!next.outAt) {
-      delete next.outImage;
-    }
+    const res =
+      mode === "in"
+        ? await backendApi.attendance.clockIn(uploadedIn!, next.inAt)
+        : mode === "out"
+          ? await backendApi.attendance.clockOut({
+              dayId: day!.id,
+              expectedVersion: day!.version ?? 1,
+              outAt: next.outAt,
+              noon: next.noon === true,
+              breakMinutes: next.breakMinutes,
+              other: next.other,
+              outImage: uploadedOut!,
+            })
+          : await backendApi.attendance.correct({
+              dayId: day!.id,
+              expectedVersion: day!.version ?? 1,
+              inAt: next.inAt,
+              outAt: next.outAt,
+              incomplete,
+              noon: next.noon,
+              breakMinutes: next.breakMinutes,
+              other: next.other,
+              reason: reason.trim(),
+              inImage: uploadedIn,
+              outImage: uploadedOut,
+            });
 
-    update(
-      (state) => {
-        validateDay(next, state.days);
-
-        const existingDay = day && state.days.find((currentDay) => currentDay.id === day.id);
-
-        if (day && JSON.stringify(existingDay) !== JSON.stringify(day)) {
-          throw Error("This record changed. Reopen it and try again.");
-        }
-
-        return {
-          ...state,
-          days: [next, ...state.days.filter((currentDay) => currentDay.id !== next.id)],
-        };
-      },
-      {
-        action: mode === "correct" ? "Corrected" : titles[mode],
-        entity: "Attendance",
-        record: next.date,
-        summary:
-          mode === "correct"
-            ? "Updated attendance and cleared previously recorded credit."
-            : `Recorded ${titles[mode].toLowerCase()} with local evidence.`,
-        reason: reason.trim() || undefined,
-        before: day,
-        after: next,
-      },
-    );
+    mutateState((current) => ({
+      ...current,
+      days: [res.day, ...current.days.filter((currentDay) => currentDay.id !== res.day.id)],
+      audit: [res.auditEvent, ...current.audit],
+    }));
   }
 
   async function save(): Promise<void> {
@@ -225,7 +219,7 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
 
     try {
       if (mode === "credit") {
-        saveCredit();
+        await saveCredit();
       } else {
         await saveAttendance(savedEvidence);
       }

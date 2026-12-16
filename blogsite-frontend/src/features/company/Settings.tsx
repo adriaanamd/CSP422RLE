@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button, Field, Heading, Notice, field, panel } from "../../components/ui";
+import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
 import type { Profile } from "../../types/domain";
 
@@ -98,7 +99,7 @@ function isValidLogo(file: File): boolean {
 }
 
 export function Company() {
-  const { state, update } = useStore();
+  const { state, mutateState } = useStore();
   const [message, setMessage] = useState("");
   const [logoName, setLogoName] = useState("");
 
@@ -106,22 +107,20 @@ export function Company() {
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<Profile>({
     resolver: zodResolver(schema),
-    defaultValues: state.profile,
+    values: state.profile,
   });
 
-  function saveProfile(profile: Profile): void {
+  async function saveProfile(profile: Profile): Promise<void> {
     try {
-      update((currentState) => ({ ...currentState, profile }), {
-        action: "Updated",
-        entity: "Settings",
-        record: "Practicum profile",
-        summary: "Saved company and practicum settings.",
-        before: state.profile,
-        after: profile,
-      });
+      const res = await backendApi.settings.updateProfile(profile);
+      mutateState((currentState) => ({
+        ...currentState,
+        profile: res.profile,
+        audit: [res.auditEvent, ...currentState.audit],
+      }));
       setMessage("Practicum settings saved.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Settings could not be saved.");
@@ -200,8 +199,8 @@ export function Company() {
 
         {message && <Notice>{message}</Notice>}
 
-        <Button className="w-fit" type="submit" variant="primary">
-          Save settings
+        <Button className="w-fit" type="submit" variant="primary" disabled={isSubmitting}>
+          {isSubmitting ? "Saving…" : "Save settings"}
         </Button>
       </form>
     </>
