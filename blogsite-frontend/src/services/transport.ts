@@ -19,14 +19,18 @@ interface ActiveChannel {
 let activeChannel: ActiveChannel | null = null;
 let handshakePromise: Promise<ActiveChannel> | null = null;
 
-function getEdgeConfig(): { baseUrl: string; anonKey?: string } {
+function getEdgeConfig(): { baseUrl: string; apiKey?: string } {
   const envUrl = import.meta.env.VITE_EDGE_FUNCTIONS_URL?.trim();
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+  const supabaseUrl =
+    import.meta.env.VITE_SUPABASE_URL?.trim() || import.meta.env.VITE_SUPABASE_PROJECT_URL?.trim();
   const baseUrl = (
     envUrl || (supabaseUrl ? `${supabaseUrl.replace(/\/$/, "")}/functions/v1` : "/functions/v1")
   ).replace(/\/$/, "");
-  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || undefined;
-  return { baseUrl, anonKey };
+  const apiKey =
+    import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ||
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    undefined;
+  return { baseUrl, apiKey };
 }
 
 export function bytesToBase64Url(bytes: Uint8Array): string {
@@ -54,18 +58,19 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
-function buildGatewayHeaders(anonKey?: string): Record<string, string> {
-  if (!anonKey) {
+function buildGatewayHeaders(apiKey?: string): Record<string, string> {
+  if (!apiKey) {
     return {};
   }
-  return {
-    apikey: anonKey,
-    Authorization: `Bearer ${anonKey}`,
-  };
+  const headers: Record<string, string> = { apikey: apiKey };
+  if (apiKey.split(".").length === 3) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+  return headers;
 }
 
 async function performHandshake(): Promise<ActiveChannel> {
-  const { baseUrl, anonKey } = getEdgeConfig();
+  const { baseUrl, apiKey } = getEdgeConfig();
   const clientKeys = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, [
     "deriveBits",
   ]);
@@ -75,7 +80,7 @@ async function performHandshake(): Promise<ActiveChannel> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...buildGatewayHeaders(anonKey),
+      ...buildGatewayHeaders(apiKey),
     },
     body: JSON.stringify({ clientPublicKeyJwk }),
   });
@@ -199,7 +204,7 @@ export async function callEdge<TReq, TRes>(
   retryOnExpired = true,
 ): Promise<TRes> {
   const channel = await ensureChannel();
-  const { baseUrl, anonKey } = getEdgeConfig();
+  const { baseUrl, apiKey } = getEdgeConfig();
   const envelope = await encryptPayload(channel, endpoint, payload);
 
   const response = await fetch(`${baseUrl}/${endpoint}`, {
@@ -207,7 +212,7 @@ export async function callEdge<TReq, TRes>(
     headers: {
       "Content-Type": "application/json",
       "x-ojt-channel": channel.channelToken,
-      ...buildGatewayHeaders(anonKey),
+      ...buildGatewayHeaders(apiKey),
     },
     body: JSON.stringify(envelope),
   });
