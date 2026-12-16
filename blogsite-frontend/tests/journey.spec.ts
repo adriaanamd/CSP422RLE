@@ -83,7 +83,9 @@ test("protected pages and adviser read-only controls", async ({ page }) => {
 
   await login(page);
   await page.getByRole("button", { name: "Time In", exact: true }).click();
-  await page.getByLabel("Evidence file", { exact: true }).setInputFiles("public/journal/debug.webp");
+  await page
+    .getByLabel("Evidence file", { exact: true })
+    .setInputFiles("public/journal/debug.webp");
   await expect(page.getByText(/Compressed:.*Reduction:/)).toBeVisible();
   await page.getByRole("button", { name: "Confirm time in" }).click();
   await expect(page.getByText("Time In saved.")).toBeVisible();
