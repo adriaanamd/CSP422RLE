@@ -1,0 +1,34 @@
+# OJT Journey repository guide
+
+This repository contains a TanStack Start frontend and a reserved backend boundary for the future Supabase integration. The current application deliberately uses local mock data; do not add server queries until that work is requested.
+
+## Project structure
+
+- `blogsite-frontend/src/routes` contains the TanStack file-based route tree.
+- `blogsite-frontend/src/app` contains application providers and the root layout.
+- `blogsite-frontend/src/features` contains feature screens and workflow logic.
+- `blogsite-frontend/src/components` contains reusable UI primitives.
+- `blogsite-frontend/src/services` contains the mock repository and browser storage adapters.
+- `blogsite-frontend/src/mocks` contains demonstration fixtures.
+- `blogsite-frontend/src/types` contains shared domain types.
+- `backend/supabase` is reserved for future backend work.
+
+## Commands
+
+```sh
+pnpm dev
+pnpm build
+pnpm lint
+pnpm format
+pnpm test:chromium
+```
+
+The development server uses port `8443` by default. Playwright can manage its own server through `pnpm test` after the required browser binaries are installed.
+
+## Styling and UI fidelity
+
+The frontend uses React, TanStack Start, Vite, and Tailwind CSS v4. Preserve the existing layout, content, spacing, colors, typography, interaction states, and responsive behavior unless a task explicitly requests a UI change.
+
+## Code quality
+
+Use `oxfmt` for formatting and `oxlint` for linting. Keep feature logic close to its feature, keep shared behavior in focused modules, and avoid growing a single application component into a cross-feature dependency hub. Keep files readable and comfortably below the project’s 600–700 line ceiling. Use double quotes for strings containing apostrophes, close all JSX tags, and keep TypeScript types explicit where they improve maintainability.
