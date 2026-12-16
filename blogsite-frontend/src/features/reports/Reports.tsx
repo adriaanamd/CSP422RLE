@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, FileText, Printer } from "lucide-react";
 import { Button, Field, Heading, Notice, field, panel } from "../../components/ui";
 import { dateOffset, duration, today } from "../../lib/dates";
+import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
 import {
   csv,
@@ -16,16 +17,6 @@ import {
   type Report,
 } from "./export";
 
-const bandKey = "ojt-report-letterhead";
-
-function loadBands(): Bands | undefined {
-  try {
-    return JSON.parse(localStorage.getItem(bandKey) || "null") ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export default function Reports() {
   const { state, role } = useStore();
   const [type, setType] = useState<Report["type"]>(reportTypes[0]);
@@ -35,11 +26,28 @@ export default function Reports() {
   const [include, setInclude] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [bands, setBands] = useState(loadBands);
+  const [bands, setBands] = useState<Bands | undefined>(undefined);
   const [art, setArt] = useState<File>();
   const [top, setTop] = useState(17);
   const [bottom, setBottom] = useState(9);
   const [generated] = useState(() => new Date().toISOString());
+
+  useEffect(() => {
+    let active = true;
+    void backendApi.reports
+      .getLetterhead()
+      .then((res) => {
+        if (active && res.bands) {
+          setBands(res.bands);
+        }
+      })
+      .catch(() => {
+        // Ignore if letterhead is not configured yet.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const r: Report = {
     type,
     paper,
@@ -111,7 +119,7 @@ export default function Reports() {
         }
 
         const b = { header: crop(top, false), footer: crop(bottom, true) };
-        localStorage.setItem(bandKey, JSON.stringify(b));
+        await backendApi.reports.saveLetterhead(b);
         setBands(b);
         setMessage("Original letterhead bands saved. Check both crops in the preview.");
       } finally {
@@ -154,14 +162,14 @@ export default function Reports() {
       }
 
       try {
-        snapshot(r);
+        await snapshot(r);
         setMessage(
           action === "print"
             ? "Print-ready PDF opened."
-            : "Report downloaded; a local snapshot was saved.",
+            : "Report downloaded; a snapshot was saved.",
         );
       } catch {
-        setMessage("Report generated, but local storage was full and the snapshot was not saved.");
+        setMessage("Report generated, but the snapshot could not be saved.");
       }
     } catch (cause) {
       popup?.close();
@@ -276,9 +284,10 @@ export default function Reports() {
             {bands && (
               <Button
                 onClick={() => {
-                  localStorage.removeItem(bandKey);
-                  setBands(undefined);
-                  setMessage("Letterhead removed.");
+                  void backendApi.reports.deleteLetterhead().then(() => {
+                    setBands(undefined);
+                    setMessage("Letterhead removed.");
+                  });
                 }}
               >
                 Remove artwork

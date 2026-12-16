@@ -1,3 +1,4 @@
+import { backendApi } from "../../services/api";
 import { evidenceStorage } from "../../services/evidence";
 import { clock, duration, pretty } from "../../lib/dates";
 import type { Day, Profile } from "../../types/domain";
@@ -72,11 +73,11 @@ export function totals(days: Day[]) {
   );
 }
 
-export function snapshot(report: Report): void {
-  const snapshots = JSON.parse(localStorage.getItem("ojt-report-snapshots") || "[]") as Report[];
-  const nextSnapshots = [report, ...snapshots].slice(0, 8);
-
-  localStorage.setItem("ojt-report-snapshots", JSON.stringify(nextSnapshots));
+export async function snapshot(report: Report): Promise<void> {
+  await backendApi.reports.saveSnapshot({
+    ...report,
+    totals: totals(report.days),
+  });
 }
 
 function escapeCsvValue(value: string): string {
