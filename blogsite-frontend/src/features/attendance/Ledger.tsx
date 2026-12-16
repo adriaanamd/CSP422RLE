@@ -1,20 +1,36 @@
 import { useState } from "react";
 import { CalendarDays, Clock3, LogOut, Table2 } from "lucide-react";
-import { Link, useParams } from "../../lib/navigation";
 import { Badge, Button, Field, Heading, Notice, btn, field, panel } from "../../components/ui";
-import { useStore } from "../../services/store";
 import { clock, duration, pretty, today } from "../../lib/dates";
+import { Link, useParams } from "../../lib/navigation";
+import { useStore } from "../../services/store";
 import type { Day } from "../../types/domain";
 import { EvidenceThumb, EvidenceViewer } from "../evidence/Evidence";
 import { Missing } from "../vlog/Public";
 import { ClockForm } from "./Clock";
 import { complete, gross, net, statuses } from "./rules";
-export function ClockActions({ day, onSaved }: { day?: Day; onSaved: (s: string) => void }) {
+
+type ClockActionsProps = {
+  day?: Day;
+  onSaved: (message: string) => void;
+};
+
+type AttendanceTableProps = {
+  rows: Day[];
+  compact?: boolean;
+};
+
+export function ClockActions({ day, onSaved }: ClockActionsProps) {
   const { state, role } = useStore();
   const [mode, setMode] = useState<"in" | "out" | null>(null);
-  if (role !== "student") return null;
+
+  if (role !== "student") {
+    return null;
+  }
+
   const active = day && !day.outAt ? day : state.days.find((d) => !d.outAt && d.inAt);
   const todayRecord = state.days.some((d) => d.date === today());
+
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="primary" disabled={!!active || todayRecord} onClick={() => setMode("in")}>
@@ -34,7 +50,8 @@ export function ClockActions({ day, onSaved }: { day?: Day; onSaved: (s: string)
     </div>
   );
 }
-export function AttendanceTable({ rows, compact = false }: { rows: Day[]; compact?: boolean }) {
+
+export function AttendanceTable({ rows, compact = false }: AttendanceTableProps) {
   const [evidence, setEvidence] = useState<{ day: Day; side: "in" | "out" }>();
   const columns = compact
     ? ["Work date", "Time in", "Time out", "Logged", "Credited", "Status", "Actions"]
@@ -53,7 +70,10 @@ export function AttendanceTable({ rows, compact = false }: { rows: Day[]; compac
         "Status",
         "Actions",
       ];
-  if (!rows.length) return <Notice>No attendance records match these filters.</Notice>;
+  if (!rows.length) {
+    return <Notice>No attendance records match these filters.</Notice>;
+  }
+
   return (
     <div className={`${panel} overflow-x-auto`} aria-label="Scrollable attendance table">
       <table className="w-full border-collapse text-left">
@@ -128,8 +148,13 @@ function Calendar({
   const [year, m] = month.split("-").map(Number);
   const first = new Date(Date.UTC(year, m - 1, 1)).getUTCDay();
   const count = new Date(Date.UTC(year, m, 0)).getUTCDate();
-  const move = (n: number) =>
-    setMonth(new Date(Date.UTC(year, m - 1 + n, 1)).toISOString().slice(0, 7));
+
+  function move(offset: number): void {
+    const nextMonth = new Date(Date.UTC(year, m - 1 + offset, 1));
+
+    setMonth(nextMonth.toISOString().slice(0, 7));
+  }
+
   return (
     <section className={`${panel} p-3 sm:p-5`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -153,18 +178,19 @@ function Calendar({
           <span key={`sp-${i}`} />
         ))}
         {Array.from({ length: count }, (_, i) => {
-          const date = `${month}-${String(i + 1).padStart(2, "0")}`,
-            d = rows.find((x) => x.date === date);
-          return d ? (
+          const date = `${month}-${String(i + 1).padStart(2, "0")}`;
+          const day = rows.find((row) => row.date === date);
+
+          return day ? (
             <Link
               key={date}
-              to={`/dashboard/ledger/${d.id}`}
-              title={`${pretty(date)}: ${d.status}`}
-              aria-label={`${pretty(date)}: ${d.status}`}
+              to={`/dashboard/ledger/${day.id}`}
+              title={`${pretty(date)}: ${day.status}`}
+              aria-label={`${pretty(date)}: ${day.status}`}
               className="grid min-h-11 content-center gap-1 rounded-lg border border-line bg-tint p-1 text-center font-bold text-accent sm:min-h-20"
             >
               {i + 1}
-              <span className="hidden text-xs sm:block">{duration(d.credited)}</span>
+              <span className="hidden text-xs sm:block">{duration(day.credited)}</span>
             </Link>
           ) : (
             <span
@@ -180,17 +206,18 @@ function Calendar({
     </section>
   );
 }
+
 export function Ledger() {
   const { state, role } = useStore();
-  const [query, setQuery] = useState(""),
-    [status, setStatus] = useState(""),
-    [month, setMonth] = useState(""),
-    [from, setFrom] = useState(""),
-    [to, setTo] = useState(""),
-    [sort, setSort] = useState("new"),
-    [calendar, setCalendar] = useState(false),
-    [page, setPage] = useState(1),
-    [message, setMessage] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [month, setMonth] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [sort, setSort] = useState("new");
+  const [calendar, setCalendar] = useState(false);
+  const [page, setPage] = useState(1);
+  const [message, setMessage] = useState("");
   const rows = state.days
     .filter(
       (d) =>
@@ -209,8 +236,8 @@ export function Ledger() {
           ? b.credited - a.credited
           : b.date.localeCompare(a.date),
     );
-  const pages = Math.max(1, Math.ceil(rows.length / 8)),
-    actual = Math.min(pages, page);
+  const pages = Math.max(1, Math.ceil(rows.length / 8));
+  const actual = Math.min(pages, page);
   return (
     <>
       <Heading
@@ -348,10 +375,14 @@ export function DayDetail() {
   const { id } = useParams();
   const { state, role } = useStore();
   const day = state.days.find((d) => d.id === id);
-  const [mode, setMode] = useState<"correct" | "credit" | "out">(),
-    [side, setSide] = useState<"in" | "out">(),
-    [message, setMessage] = useState("");
-  if (!day) return <Missing />;
+  const [mode, setMode] = useState<"correct" | "credit" | "out">();
+  const [side, setSide] = useState<"in" | "out">();
+  const [message, setMessage] = useState("");
+
+  if (!day) {
+    return <Missing />;
+  }
+
   const facts = [
     ["Time in", `${pretty(day.inAt)} · ${clock(day.inAt)}`],
     ["Time out", day.outAt ? `${pretty(day.outAt)} · ${clock(day.outAt)}` : "Not recorded"],

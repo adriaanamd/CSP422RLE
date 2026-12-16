@@ -1,89 +1,143 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Maximize, Upload } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Camera, Maximize, Upload } from "lucide-react";
 import { Button, Modal, Notice, Photo } from "../../components/ui";
 import { allowedImages, evidenceStorage } from "../../services/evidence";
 import type { Day } from "../../types/domain";
 import { encode } from "./compress";
-function compressImage(file: File, progress: (n: number) => void): Promise<Blob> {
-  if (!allowedImages.includes(file.type) || !file.size)
+
+type WorkerResponse = {
+  progress?: number;
+  blob?: Blob;
+  error?: string;
+};
+
+type EvidencePickerProps = {
+  value?: Blob;
+  onChange: (blob?: Blob) => void;
+  onBusy: (busy: boolean) => void;
+};
+
+function compressImage(file: File, progress: (value: number) => void): Promise<Blob> {
+  if (!allowedImages.includes(file.type) || !file.size) {
     return Promise.reject(Error("Choose a JPEG, PNG, or WebP image."));
-  if (file.size > 40_000_000)
+  }
+
+  if (file.size > 40_000_000) {
     return Promise.reject(Error("Select an original smaller than 40 MB."));
-  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined")
+  }
+
+  const canUseWorker = typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined";
+
+  if (!canUseWorker) {
     return encode(file, progress);
+  }
+
   return new Promise((resolve, reject) => {
-    const w = new Worker(new URL("./image.worker.ts", import.meta.url), { type: "module" });
-    w.onmessage = ({ data }: MessageEvent<{ progress?: number; blob?: Blob; error?: string }>) => {
-      if (data.progress !== undefined) progress(data.progress);
+    const worker = new Worker(new URL("./image.worker.ts", import.meta.url), {
+      type: "module",
+    });
+
+    const finish = (callback: () => void) => {
+      worker.terminate();
+      callback();
+    };
+
+    worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
+      if (data.progress !== undefined) {
+        progress(data.progress);
+      }
+
       if (data.blob) {
-        w.terminate();
-        resolve(data.blob);
+        finish(() => resolve(data.blob!));
       }
+
       if (data.error) {
-        w.terminate();
-        reject(Error(data.error));
+        finish(() => reject(Error(data.error)));
       }
     };
-    w.onerror = () => {
-      w.terminate();
-      void encode(file, progress).then(resolve, reject);
+
+    worker.onerror = () => {
+      finish(() => {
+        void encode(file, progress).then(resolve, reject);
+      });
     };
-    w.postMessage(file);
+
+    worker.postMessage(file);
   });
 }
-const kb = (n: number) => `${(n / 1000).toFixed(1)} KB`;
-export function useBlobUrl(blob?: Blob) {
+
+function kilobytes(bytes: number): string {
+  return `${(bytes / 1000).toFixed(1)} KB`;
+}
+
+export function useBlobUrl(blob?: Blob): string {
   const url = useMemo(() => (blob ? URL.createObjectURL(blob) : ""), [blob]);
 
   useEffect(() => {
     return () => {
-      if (url) URL.revokeObjectURL(url);
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
     };
   }, [url]);
 
   return url;
 }
-export function EvidencePicker({
-  value,
-  onChange,
-  onBusy,
-}: {
-  value?: Blob;
-  onChange: (b?: Blob) => void;
-  onBusy: (b: boolean) => void;
-}) {
-  const file = useRef<HTMLInputElement>(null),
-    camera = useRef<HTMLInputElement>(null),
-    run = useRef(0);
-  const [progress, setProgress] = useState(0),
-    [original, setOriginal] = useState(0),
-    [error, setError] = useState(""),
-    [processing, setProcessing] = useState(false);
-  const url = useBlobUrl(value);
-  async function select(f?: File) {
-    if (!f) return;
-    const current = ++run.current;
+
+export function EvidencePicker({ value, onChange, onBusy }: EvidencePickerProps) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const run = useRef(0);
+
+  const [progress, setProgress] = useState(0);
+  const [original, setOriginal] = useState(0);
+  const [error, setError] = useState("");
+  const [processing, setProcessing] = useState(false);
+  const previewUrl = useBlobUrl(value);
+
+  async function selectFile(file?: File): Promise<void> {
+    if (!file) {
+      return;
+    }
+
+    const currentRun = ++run.current;
+
     setProgress(0);
     setError("");
-    setOriginal(f.size);
-    onChange(undefined);
+    setOriginal(file.size);
     setProcessing(true);
+    onChange(undefined);
     onBusy(true);
+
     try {
-      const blob = await compressImage(f, (p) => {
-        if (run.current === current) setProgress(p);
+      const blob = await compressImage(file, (value) => {
+        if (run.current === currentRun) {
+          setProgress(value);
+        }
       });
-      if (run.current === current) onChange(blob);
-    } catch (e) {
-      if (run.current === current) setError((e as Error).message);
+
+      if (run.current === currentRun) {
+        onChange(blob);
+      }
+    } catch (cause) {
+      if (run.current === currentRun) {
+        const message = cause instanceof Error ? cause.message : "Image processing failed.";
+        setError(message);
+      }
     } finally {
-      if (run.current === current) {
+      if (run.current === currentRun) {
         setProcessing(false);
         onBusy(false);
       }
     }
   }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>): void {
+    void selectFile(event.target.files?.[0]);
+    event.target.value = "";
+  }
+
   return (
     <div className="grid gap-3 rounded-lg border border-dashed border-line p-3">
       <div>
@@ -94,56 +148,55 @@ export function EvidencePicker({
           JPEG, PNG, or WebP. Make sure the clock is readable, and avoid confidential information.
         </p>
       </div>
+
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => file.current?.click()}>
+        <Button onClick={() => fileInput.current?.click()}>
           <Upload size={16} />
           {value ? "Replace image" : "Select image"}
         </Button>
-        <Button onClick={() => camera.current?.click()}>
+        <Button onClick={() => cameraInput.current?.click()}>
           <Camera size={16} /> Capture photo
         </Button>
       </div>
+
       <input
         className="sr-only"
         tabIndex={-1}
         aria-label="Evidence file"
-        ref={file}
+        ref={fileInput}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        onChange={(e) => {
-          void select(e.target.files?.[0]);
-          e.target.value = "";
-        }}
+        onChange={handleFileChange}
       />
       <input
         className="sr-only"
         tabIndex={-1}
         aria-label="Camera evidence file"
-        ref={camera}
+        ref={cameraInput}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         capture="environment"
-        onChange={(e) => {
-          void select(e.target.files?.[0]);
-          e.target.value = "";
-        }}
+        onChange={handleFileChange}
       />
+
       {processing && (
         <div>
           <p>Compressing evidence: {progress}%</p>
           <progress className="w-full" value={progress} max={100} />
         </div>
       )}
+
       {error && <Notice>{error}</Notice>}
+
       {value && (
         <>
           <Photo
-            src={url}
+            src={previewUrl}
             alt="Selected clock evidence preview"
             className="h-40 w-full rounded-lg object-contain"
           />
           <p className="text-muted">
-            Original: {kb(original)} · Compressed: {kb(value.size)} · Reduction:{" "}
+            Original: {kilobytes(original)} · Compressed: {kilobytes(value.size)} · Reduction:{" "}
             {(((original - value.size) / original) * 100).toFixed(1)}%
           </p>
         </>
@@ -151,13 +204,15 @@ export function EvidencePicker({
     </div>
   );
 }
+
 function useEvidence(key?: string) {
   return useQuery({
     queryKey: ["evidence", key],
     queryFn: async () => (await evidenceStorage.get(key!)) ?? null,
-    enabled: !!key,
+    enabled: Boolean(key),
   });
 }
+
 export function EvidenceThumb({
   evidenceKey,
   onClick,
@@ -167,15 +222,18 @@ export function EvidenceThumb({
   onClick: () => void;
   label: string;
 }) {
-  const q = useEvidence(evidenceKey),
-    url = useBlobUrl(q.data ?? undefined);
-  return !evidenceKey ? (
-    <span className="text-muted">—</span>
-  ) : (
+  const query = useEvidence(evidenceKey);
+  const url = useBlobUrl(query.data ?? undefined);
+
+  if (!evidenceKey) {
+    return <span className="text-muted">—</span>;
+  }
+
+  return (
     <Button aria-label={label} onClick={onClick} className="p-0.5">
       {url ? (
         <Photo src={url} alt="" className="size-10 rounded object-cover" />
-      ) : q.isPending ? (
+      ) : query.isPending ? (
         "Loading…"
       ) : (
         "View"
@@ -183,6 +241,7 @@ export function EvidenceThumb({
     </Button>
   );
 }
+
 export function EvidenceViewer({
   day,
   side,
@@ -192,33 +251,35 @@ export function EvidenceViewer({
   side: "in" | "out";
   onClose: () => void;
 }) {
-  const [active, setActive] = useState(side),
-    [zoom, setZoom] = useState(1),
-    [fullscreen, setFullscreen] = useState(false);
+  const [active, setActive] = useState(side);
+  const [zoom, setZoom] = useState(1);
+  const [fullscreen, setFullscreen] = useState(false);
   const image = active === "in" ? day.inImage : day.outImage;
-  const q = useEvidence(image?.key),
-    url = useBlobUrl(q.data ?? undefined);
+  const query = useEvidence(image?.key);
+  const url = useBlobUrl(query.data ?? undefined);
+
   return (
-    <Modal title="Clock evidence" open onOpenChange={(v) => !v && onClose()}>
+    <Modal title="Clock evidence" open onOpenChange={(open) => !open && onClose()}>
       <div className="mb-3 flex flex-wrap gap-2" aria-label="Evidence type">
-        {(["in", "out"] as const).map((v) => (
+        {(["in", "out"] as const).map((value) => (
           <Button
-            key={v}
-            aria-pressed={active === v}
+            key={value}
+            aria-pressed={active === value}
             onClick={() => {
-              setActive(v);
+              setActive(value);
               setZoom(1);
             }}
           >
-            Clock {v}
+            Clock {value}
           </Button>
         ))}
       </div>
-      {image && q.isPending ? (
+
+      {image && query.isPending ? (
         <Notice>Loading evidence…</Notice>
       ) : !url ? (
         <Notice>
-          {q.isError
+          {query.isError
             ? "Evidence storage is unavailable."
             : "No image is available for this event. Seeded attendance does not use fabricated clock evidence."}
         </Notice>
@@ -234,6 +295,7 @@ export function EvidenceViewer({
               style={{ width: `${zoom * 100}%`, maxWidth: "none" }}
             />
           </div>
+
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Button aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)}>
               −
@@ -246,7 +308,7 @@ export function EvidenceViewer({
               <Maximize size={16} /> Fullscreen
             </Button>
             <span className="text-muted">
-              {kb(image?.bytes ?? 0)} · Revision {image?.revision}
+              {kilobytes(image?.bytes ?? 0)} · Revision {image?.revision}
             </span>
           </div>
         </>

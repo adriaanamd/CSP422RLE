@@ -1,29 +1,31 @@
 import { useEffect, useState } from "react";
 import { Button, Field, Modal, Notice, field } from "../../components/ui";
 import { clock, duration, localValue, pretty, toUTC } from "../../lib/dates";
-import { useStore } from "../../services/store";
 import { evidenceStorage } from "../../services/evidence";
+import { useStore } from "../../services/store";
 import type { Day, Evidence } from "../../types/domain";
 import { EvidencePicker } from "../evidence/Evidence";
 import { creditLimit, gross, net, validateDay } from "./rules";
+
 type Mode = "in" | "out" | "correct" | "credit";
-export function ClockForm({
-  mode,
-  day,
-  onClose,
-  onSaved,
-}: {
+
+type ClockFormProps = {
   mode: Mode;
   day?: Day;
   onClose: () => void;
-  onSaved: (s: string) => void;
-}) {
+  onSaved: (message: string) => void;
+};
+
+const titles: Record<Mode, string> = {
+  in: "Time In",
+  out: "Time Out",
+  correct: "Correct attendance",
+  credit: "Reconcile credited hours",
+};
+
+export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
   const { state, update } = useStore();
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
   const [inValue, setIn] = useState(day ? localValue(new Date(day.inAt)) : localValue());
   const [outValue, setOut] = useState(day?.outAt ? localValue(new Date(day.outAt)) : localValue());
   const [noon, setNoon] = useState<"yes" | "no" | "">(
@@ -33,27 +35,30 @@ export function ClockForm({
     day?.noon ? day.breakMinutes : state.profile.breakDefault,
   );
   const [other, setOther] = useState(day?.other ?? 0);
-  const [reason, setReason] = useState(""),
-    [reference, setReference] = useState("");
+  const [reason, setReason] = useState("");
+  const [reference, setReference] = useState("");
   const [credited, setCredited] = useState(day ? creditLimit(day, state.profile) : 0);
-  const [blob, setBlob] = useState<Blob>(),
-    [replacementOut, setReplacementOut] = useState<Blob>();
-  const [busy, setBusy] = useState(false),
-    [secondBusy, setSecondBusy] = useState(false),
-    [saving, setSaving] = useState(false),
-    [error, setError] = useState("");
+  const [blob, setBlob] = useState<Blob>();
+  const [replacementOut, setReplacementOut] = useState<Blob>();
+  const [busy, setBusy] = useState(false);
+  const [secondBusy, setSecondBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const [clearOut, setClearOut] = useState(!day?.outAt);
+
   const incomplete = mode === "correct" && clearOut;
-  const titles = {
-    in: "Time In",
-    out: "Time Out",
-    correct: "Correct attendance",
-    credit: "Reconcile credited hours",
-  };
-  function draft(): Day {
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(new Date()), 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  function createDraft(): Day {
     const inAt =
       mode === "in" ? toUTC(localValue()) : mode === "correct" ? toUTC(inValue) : day!.inAt;
     const outAt = mode === "out" || (mode === "correct" && !incomplete) ? toUTC(outValue) : "";
+
     return {
       ...day,
       id: day?.id || crypto.randomUUID(),
@@ -75,108 +80,181 @@ export function ClockForm({
               : "Corrected",
     };
   }
+
   let preview: Day | undefined;
+
   try {
-    preview = draft();
+    preview = createDraft();
   } catch {
-    /* invalid date while editing */
+    // Invalid date values are expected while a user is editing the form.
   }
-  async function save() {
-    if (saving) return;
+
+  function validateCredit(): void {
+    if (!day) {
+      return;
+    }
+
+    if (reference.trim().length < 3) {
+      throw Error("Enter the external reconciliation reference (at least 3 characters).");
+    }
+
+    if (!day.outAt || day.noon === null || day.status === "Incomplete") {
+      throw Error("Complete the record before reconciling credit.");
+    }
+
+    const limit = creditLimit(day, state.profile);
+
+    if (!Number.isInteger(credited) || credited < 0 || credited > limit) {
+      throw Error("Credited minutes must be within the policy limit.");
+    }
+  }
+
+  function saveCredit(): void {
+    if (!day) {
+      return;
+    }
+
+    validateCredit();
+
+    const next: Day = {
+      ...day,
+      credited,
+      reference: reference.trim(),
+      status: "Credited",
+    };
+
+    update(
+      (state) => ({
+        ...state,
+        days: state.days.map((currentDay) => (currentDay.id === day.id ? next : currentDay)),
+      }),
+      {
+        action: "Reconciled",
+        entity: "Attendance",
+        record: day.date,
+        summary: `Recorded ${duration(credited)} of credit against ${reference.trim()}.`,
+        before: day,
+        after: next,
+      },
+    );
+  }
+
+  async function saveAttendance(savedEvidence: Evidence[]): Promise<void> {
+    const next = createDraft();
+
+    if (mode === "correct" && reason.trim().length < 5) {
+      throw Error("Enter a correction reason of at least 5 characters.");
+    }
+
+    if ((mode === "in" || mode === "out") && !blob) {
+      throw Error("Valid clock evidence is required before confirming.");
+    }
+
+    validateDay(next, state.days);
+
+    if (blob) {
+      const isOut = mode === "out";
+      const evidence = await evidenceStorage.save(
+        blob,
+        isOut ? next.outAt : next.inAt,
+        ((isOut ? day?.outImage : day?.inImage)?.revision ?? 0) + 1,
+      );
+
+      savedEvidence.push(evidence);
+
+      if (isOut) {
+        next.outImage = evidence;
+      } else {
+        next.inImage = evidence;
+      }
+    }
+
+    if (replacementOut && next.outAt) {
+      const evidence = await evidenceStorage.save(
+        replacementOut,
+        next.outAt,
+        (day?.outImage?.revision ?? 0) + 1,
+      );
+
+      savedEvidence.push(evidence);
+      next.outImage = evidence;
+    }
+
+    if (!next.outAt) {
+      delete next.outImage;
+    }
+
+    update(
+      (state) => {
+        validateDay(next, state.days);
+
+        const existingDay = day && state.days.find((currentDay) => currentDay.id === day.id);
+
+        if (day && JSON.stringify(existingDay) !== JSON.stringify(day)) {
+          throw Error("This record changed. Reopen it and try again.");
+        }
+
+        return {
+          ...state,
+          days: [next, ...state.days.filter((currentDay) => currentDay.id !== next.id)],
+        };
+      },
+      {
+        action: mode === "correct" ? "Corrected" : titles[mode],
+        entity: "Attendance",
+        record: next.date,
+        summary:
+          mode === "correct"
+            ? "Updated attendance and cleared previously recorded credit."
+            : `Recorded ${titles[mode].toLowerCase()} with local evidence.`,
+        reason: reason.trim() || undefined,
+        before: day,
+        after: next,
+      },
+    );
+  }
+
+  async function save(): Promise<void> {
+    if (saving) {
+      return;
+    }
+
     setError("");
     setSaving(true);
-    const saved: Evidence[] = [];
+    const savedEvidence: Evidence[] = [];
+
     try {
-      if (mode === "credit" && day) {
-        if (reference.trim().length < 3)
-          throw Error("Enter the external reconciliation reference (at least 3 characters).");
-        if (!day.outAt || day.noon === null || day.status === "Incomplete")
-          throw Error("Complete the record before reconciling credit.");
-        if (
-          !Number.isInteger(credited) ||
-          credited < 0 ||
-          credited > creditLimit(day, state.profile)
-        )
-          throw Error("Credited minutes must be within the policy limit.");
-        const next: Day = { ...day, credited, reference: reference.trim(), status: "Credited" };
-        update((s) => ({ ...s, days: s.days.map((d) => (d.id === day.id ? next : d)) }), {
-          action: "Reconciled",
-          entity: "Attendance",
-          record: day.date,
-          summary: `Recorded ${duration(credited)} of credit against ${reference.trim()}.`,
-          before: day,
-          after: next,
-        });
+      if (mode === "credit") {
+        saveCredit();
       } else {
-        const next = draft();
-        if (mode === "correct" && reason.trim().length < 5)
-          throw Error("Enter a correction reason of at least 5 characters.");
-        if ((mode === "in" || mode === "out") && !blob)
-          throw Error("Valid clock evidence is required before confirming.");
-        validateDay(next, state.days);
-        if (blob) {
-          const isOut = mode === "out";
-          const meta = await evidenceStorage.save(
-            blob,
-            isOut ? next.outAt : next.inAt,
-            ((isOut ? day?.outImage : day?.inImage)?.revision ?? 0) + 1,
-          );
-          saved.push(meta);
-          if (isOut) next.outImage = meta;
-          else next.inImage = meta;
-        }
-        if (replacementOut && next.outAt) {
-          const meta = await evidenceStorage.save(
-            replacementOut,
-            next.outAt,
-            (day?.outImage?.revision ?? 0) + 1,
-          );
-          saved.push(meta);
-          next.outImage = meta;
-        }
-        if (!next.outAt) delete next.outImage;
-        update(
-          (s) => {
-            validateDay(next, s.days);
-            if (day && JSON.stringify(s.days.find((d) => d.id === day.id)) !== JSON.stringify(day))
-              throw Error("This record changed. Reopen it and try again.");
-            return { ...s, days: [next, ...s.days.filter((d) => d.id !== next.id)] };
-          },
-          {
-            action: mode === "correct" ? "Corrected" : titles[mode],
-            entity: "Attendance",
-            record: next.date,
-            summary:
-              mode === "correct"
-                ? "Updated attendance and cleared previously recorded credit."
-                : `Recorded ${titles[mode].toLowerCase()} with local evidence.`,
-            reason: reason.trim() || undefined,
-            before: day,
-            after: next,
-          },
-        );
+        await saveAttendance(savedEvidence);
       }
+
       onSaved(`${titles[mode]} saved.`);
       onClose();
-    } catch (e) {
-      await Promise.allSettled(saved.map((x) => evidenceStorage.remove(x.key)));
-      setError((e as Error).message);
+    } catch (cause) {
+      await Promise.allSettled(
+        savedEvidence.map((evidence) => evidenceStorage.remove(evidence.key)),
+      );
+      setError(cause instanceof Error ? cause.message : "Attendance could not be saved.");
     } finally {
       setSaving(false);
     }
   }
+
   return (
-    <Modal title={titles[mode]} open onOpenChange={(v) => !v && !saving && onClose()}>
+    <Modal title={titles[mode]} open onOpenChange={(open) => !open && !saving && onClose()}>
       <form
         className="grid gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
+        onSubmit={(event) => {
+          event.preventDefault();
           void save();
         }}
       >
         <p className="text-muted">
           {pretty(now.toISOString())} · {clock(now.toISOString())} · Asia/Manila
         </p>
+
         {mode === "correct" && (
           <>
             <Field label="Reported time in (Manila)">
@@ -185,32 +263,36 @@ export function ClockForm({
                 type="datetime-local"
                 required
                 value={inValue}
-                onChange={(e) => setIn(e.target.value)}
+                onChange={(event) => setIn(event.target.value)}
               />
             </Field>
+
             <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
                 checked={clearOut}
-                onChange={(e) => setClearOut(e.target.checked)}
+                onChange={(event) => setClearOut(event.target.checked)}
               />{" "}
               Save as incomplete (no confirmed time out)
             </label>
+
             <Field label="Correction reason">
               <textarea
                 className={field}
                 required
                 minLength={5}
                 value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                onChange={(event) => setReason(event.target.value)}
               />
             </Field>
+
             <p className="text-muted">
               Replacing evidence is optional for a correction. Prior versions are retained in audit
               history; credit must be reconciled again.
             </p>
           </>
         )}
+
         {mode === "out" && day && (
           <p>
             Time in:{" "}
@@ -219,6 +301,7 @@ export function ClockForm({
             </strong>
           </p>
         )}
+
         {(mode === "out" || (mode === "correct" && !incomplete)) && (
           <>
             <Field label="Reported time out (Manila)">
@@ -227,29 +310,34 @@ export function ClockForm({
                 type="datetime-local"
                 required
                 value={outValue}
-                onChange={(e) => setOut(e.target.value)}
+                onChange={(event) => setOut(event.target.value)}
               />
             </Field>
+
             <fieldset>
               <legend className="font-semibold">Was a noon break taken?</legend>
               <div className="flex gap-4">
-                {(["yes", "no"] as const).map((v) => (
-                  <label key={v} className="flex min-h-11 items-center gap-2">
+                {(["yes", "no"] as const).map((value) => (
+                  <label key={value} className="flex min-h-11 items-center gap-2">
                     <input
                       type="radio"
                       name="noon"
-                      value={v}
-                      checked={noon === v}
+                      value={value}
+                      checked={noon === value}
                       onChange={() => {
-                        setNoon(v);
-                        if (v === "yes" && noon !== "yes") setBreak(state.profile.breakDefault);
+                        setNoon(value);
+
+                        if (value === "yes" && noon !== "yes") {
+                          setBreak(state.profile.breakDefault);
+                        }
                       }}
                     />
-                    {v === "yes" ? "Yes" : "No"}
+                    {value === "yes" ? "Yes" : "No"}
                   </label>
                 ))}
               </div>
             </fieldset>
+
             <div className="grid gap-3 sm:grid-cols-2">
               {noon === "yes" && (
                 <Field label="Noon break (minutes)">
@@ -258,20 +346,22 @@ export function ClockForm({
                     min="0"
                     className={field}
                     value={breakMinutes}
-                    onChange={(e) => setBreak(e.target.valueAsNumber)}
+                    onChange={(event) => setBreak(event.target.valueAsNumber)}
                   />
                 </Field>
               )}
+
               <Field label="Other unpaid breaks (minutes)">
                 <input
                   type="number"
                   min="0"
                   className={field}
                   value={other}
-                  onChange={(e) => setOther(e.target.valueAsNumber)}
+                  onChange={(event) => setOther(event.target.valueAsNumber)}
                 />
               </Field>
             </div>
+
             {preview && (
               <div className="grid gap-2 rounded-lg bg-tint p-3 sm:grid-cols-3">
                 <p>
@@ -287,12 +377,14 @@ export function ClockForm({
             )}
           </>
         )}
+
         {mode === "credit" && day ? (
           <>
             <Notice>
               Record credit based on an external signed record. This is not adviser approval. Policy
               limit: {duration(creditLimit(day, state.profile))}.
             </Notice>
+
             <Field label="Credited minutes">
               <input
                 className={field}
@@ -300,21 +392,23 @@ export function ClockForm({
                 min="0"
                 max={creditLimit(day, state.profile)}
                 value={credited}
-                onChange={(e) => setCredited(e.target.valueAsNumber)}
+                onChange={(event) => setCredited(event.target.valueAsNumber)}
               />
             </Field>
+
             <Field label="External reconciliation reference">
               <input
                 className={field}
                 required
                 value={reference}
-                onChange={(e) => setReference(e.target.value)}
+                onChange={(event) => setReference(event.target.value)}
               />
             </Field>
           </>
         ) : (
           <EvidencePicker value={blob} onChange={setBlob} onBusy={setBusy} />
         )}
+
         {mode === "correct" && !incomplete && (
           <details>
             <summary className="min-h-11 cursor-pointer py-3 font-semibold">
@@ -327,7 +421,9 @@ export function ClockForm({
             />
           </details>
         )}
+
         {error && <Notice>{error}</Notice>}
+
         <div className="flex flex-wrap justify-end gap-2">
           <Button disabled={saving} onClick={onClose}>
             Cancel

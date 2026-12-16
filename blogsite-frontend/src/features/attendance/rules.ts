@@ -1,47 +1,113 @@
-import type { Day, Profile } from "../../types/domain";
 import { localValue } from "../../lib/dates";
-export const gross = (d: Pick<Day, "inAt" | "outAt">) =>
-  d.inAt && d.outAt
-    ? Math.max(0, Math.round((Date.parse(d.outAt) - Date.parse(d.inAt)) / 60000))
-    : 0;
-export const net = (d: Day) => Math.max(0, gross(d) - d.breakMinutes - d.other);
-export const complete = (d: Day) =>
-  !!d.inAt && !!d.outAt && d.noon !== null && d.status !== "Incomplete";
-export function validateDay(d: Day, others: Day[]) {
-  const start = Date.parse(d.inAt),
-    end = d.outAt ? Date.parse(d.outAt) : Infinity;
-  if (!Number.isFinite(start) || d.date !== localValue(new Date(start)).slice(0, 10))
+import type { Day, Profile } from "../../types/domain";
+
+const MINUTES_PER_HOUR = 60;
+const MILLISECONDS_PER_MINUTE = 60_000;
+const MAX_SESSION_HOURS = 24;
+const FUTURE_TOLERANCE = 60_000;
+
+export function gross(day: Pick<Day, "inAt" | "outAt">): number {
+  if (!day.inAt || !day.outAt) {
+    return 0;
+  }
+
+  const elapsed = Date.parse(day.outAt) - Date.parse(day.inAt);
+
+  return Math.max(0, Math.round(elapsed / MILLISECONDS_PER_MINUTE));
+}
+
+export function net(day: Day): number {
+  return Math.max(0, gross(day) - day.breakMinutes - day.other);
+}
+
+export function complete(day: Day): boolean {
+  return Boolean(day.inAt && day.outAt && day.noon !== null && day.status !== "Incomplete");
+}
+
+function validateDate(day: Day, start: number): void {
+  const localDate = localValue(new Date(start)).slice(0, 10);
+
+  if (!Number.isFinite(start) || day.date !== localDate) {
     throw Error("Time in must match the Manila work date.");
-  if (start > Date.now() + 60000 || (d.outAt && end > Date.now() + 60000))
-    throw Error("Attendance cannot be recorded in the future.");
-  if (d.outAt && (!Number.isFinite(end) || end <= start || end - start > 24 * 60 * 60000))
-    throw Error("Time out must follow time in, within 24 hours.");
-  if (d.outAt && d.noon === null) throw Error("Select Yes or No for the noon break.");
-  if (
-    ![d.breakMinutes, d.other].every((n) => Number.isInteger(n) && n >= 0) ||
-    (!d.noon && d.breakMinutes !== 0) ||
-    (d.outAt && d.breakMinutes + d.other >= gross(d))
-  )
-    throw Error("Breaks must be nonnegative whole minutes and leave positive working time.");
-  for (const other of others.filter((x) => x.id !== d.id)) {
-    if (other.date === d.date) throw Error("There is already a record for this work date.");
-    if (
-      other.inAt &&
-      start < (other.outAt ? Date.parse(other.outAt) : Infinity) &&
-      end > Date.parse(other.inAt)
-    )
-      throw Error("This session overlaps an existing attendance record.");
   }
 }
-export function creditLimit(d: Day, p: Profile) {
-  const weekend = [0, 6].includes(new Date(d.date + "T00:00Z").getUTCDay());
-  return weekend && !p.weekends ? 0 : Math.min(net(d), Math.floor(p.dailyCap * 60));
+
+function validateTimeRange(day: Day, start: number, end: number): void {
+  const isFuture =
+    start > Date.now() + FUTURE_TOLERANCE ||
+    (day.outAt !== "" && end > Date.now() + FUTURE_TOLERANCE);
+
+  if (isFuture) {
+    throw Error("Attendance cannot be recorded in the future.");
+  }
+
+  const exceedsDay = end - start > MAX_SESSION_HOURS * MINUTES_PER_HOUR * MILLISECONDS_PER_MINUTE;
+  const hasInvalidEnd = day.outAt && (!Number.isFinite(end) || end <= start || exceedsDay);
+
+  if (hasInvalidEnd) {
+    throw Error("Time out must follow time in, within 24 hours.");
+  }
 }
-export const statuses = [
+
+function validateBreaks(day: Day): void {
+  const breaksAreWholeMinutes = [day.breakMinutes, day.other].every(
+    (minutes) => Number.isInteger(minutes) && minutes >= 0,
+  );
+  const hasBreakWithoutNoon = !day.noon && day.breakMinutes !== 0;
+  const consumesWorkingTime = day.outAt && day.breakMinutes + day.other >= gross(day);
+
+  if (!breaksAreWholeMinutes || hasBreakWithoutNoon || consumesWorkingTime) {
+    throw Error("Breaks must be nonnegative whole minutes and leave positive working time.");
+  }
+}
+
+function validateOverlap(day: Day, others: Day[], start: number, end: number): void {
+  for (const other of others.filter((candidate) => candidate.id !== day.id)) {
+    if (other.date === day.date) {
+      throw Error("There is already a record for this work date.");
+    }
+
+    const otherStart = Date.parse(other.inAt);
+    const otherEnd = other.outAt ? Date.parse(other.outAt) : Infinity;
+    const overlaps = other.inAt && start < otherEnd && end > otherStart;
+
+    if (overlaps) {
+      throw Error("This session overlaps an existing attendance record.");
+    }
+  }
+}
+
+export function validateDay(day: Day, others: Day[]): void {
+  const start = Date.parse(day.inAt);
+  const end = day.outAt ? Date.parse(day.outAt) : Infinity;
+
+  validateDate(day, start);
+  validateTimeRange(day, start, end);
+
+  if (day.outAt && day.noon === null) {
+    throw Error("Select Yes or No for the noon break.");
+  }
+
+  validateBreaks(day);
+  validateOverlap(day, others, start, end);
+}
+
+export function creditLimit(day: Day, profile: Profile): number {
+  const weekday = new Date(`${day.date}T00:00Z`).getUTCDay();
+  const isWeekend = [0, 6].includes(weekday);
+
+  if (isWeekend && !profile.weekends) {
+    return 0;
+  }
+
+  return Math.min(net(day), Math.floor(profile.dailyCap * MINUTES_PER_HOUR));
+}
+
+export const statuses: Day["status"][] = [
   "Not started",
   "Clocked in",
   "Incomplete",
   "Pending reconciliation",
   "Credited",
   "Corrected",
-] as const;
+];
