@@ -143,6 +143,10 @@ export const backendApi = {
         setSealedSessionToken(undefined);
       }
     },
+
+    async logoutWithToken(sessionToken: string): Promise<void> {
+      await callEdge("auth", { action: "logout", sessionToken });
+    },
   },
 
   workspace: {

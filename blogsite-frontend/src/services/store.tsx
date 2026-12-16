@@ -139,9 +139,14 @@ export function RootStore({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await backendApi.auth.logout();
+    const token = getSealedSessionToken();
+    setSealedSessionToken(undefined);
     setRole(null);
-    await loadPublic();
+    setState(emptyState);
+    if (token) {
+      void backendApi.auth.logoutWithToken(token).catch(() => {});
+    }
+    void loadPublic();
   }, [loadPublic]);
 
   const toggleTheme = useCallback(() => {

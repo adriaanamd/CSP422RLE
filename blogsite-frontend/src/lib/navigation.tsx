@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   type AnchorHTMLAttributes,
   type ComponentType,
   type ReactNode,
@@ -100,8 +101,13 @@ export function Navigate({
   state?: unknown;
 }) {
   const navigate = useNavigate();
+  const sent = useRef<string | null>(null);
 
   useEffect(() => {
+    if (sent.current === to) {
+      return;
+    }
+    sent.current = to;
     void navigate(to, { replace, state });
   }, [navigate, replace, state, to]);
 
