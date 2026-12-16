@@ -1,6 +1,6 @@
 # OJT Journey repository guide
 
-This repository contains a TanStack Start frontend and a reserved backend boundary for the future Supabase integration. The current application deliberately uses local mock data; do not add server queries until that work is requested.
+This repository contains a TanStack Start frontend (`blogsite-frontend/`) and a strict Supabase Edge Functions backend (`blogsite-backend/`). The frontend has zero direct database/PostgREST queries and communicates exclusively through Edge Functions over an ECDH P-256 + AES-256-GCM encrypted transport layer.
 
 ## Project structure
 
@@ -8,11 +8,12 @@ This repository contains a TanStack Start frontend and a reserved backend bounda
 - `blogsite-frontend/src/app` contains application providers and the root layout.
 - `blogsite-frontend/src/features` contains feature screens and workflow logic.
 - `blogsite-frontend/src/components` contains reusable UI primitives.
-- `blogsite-frontend/src/services` contains the mock repository and browser storage adapters.
-- `blogsite-frontend/src/mocks` contains demonstration fixtures.
+- `blogsite-frontend/src/services` contains the AES-256-GCM transport client, Edge Function API adapters, and React store.
 - `blogsite-frontend/src/types` contains shared domain types.
 - `blogsite-frontend/package.json` owns frontend dependencies and tooling.
-- `backend/supabase` is reserved for future backend work.
+- `blogsite-backend/supabase/migrations` owns PostgreSQL schema, RLS, storage buckets, and transactional RPCs.
+- `blogsite-backend/supabase/functions` owns the strict Supabase Edge Functions and shared cryptography/validation modules.
+- `blogsite-backend/scripts/seed.mjs` owns environment-driven owner account seeding.
 
 ## Commands
 
