@@ -15,7 +15,9 @@ import {
   type Bands,
   type Report,
 } from "./export";
+
 const bandKey = "ojt-report-letterhead";
+
 function loadBands(): Bands | undefined {
   try {
     return JSON.parse(localStorage.getItem(bandKey) || "null") ?? undefined;
@@ -23,20 +25,21 @@ function loadBands(): Bands | undefined {
     return undefined;
   }
 }
+
 export default function Reports() {
   const { state, role } = useStore();
-  const [type, setType] = useState<Report["type"]>(reportTypes[0]),
-    [paper, setPaper] = useState<Report["paper"]>("a4"),
-    [start, setStart] = useState(""),
-    [end, setEnd] = useState(""),
-    [include, setInclude] = useState(false),
-    [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(""),
-    [bands, setBands] = useState(loadBands),
-    [art, setArt] = useState<File>(),
-    [top, setTop] = useState(17),
-    [bottom, setBottom] = useState(9),
-    [generated] = useState(() => new Date().toISOString());
+  const [type, setType] = useState<Report["type"]>(reportTypes[0]);
+  const [paper, setPaper] = useState<Report["paper"]>("a4");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [include, setInclude] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [bands, setBands] = useState(loadBands);
+  const [art, setArt] = useState<File>();
+  const [top, setTop] = useState(17);
+  const [bottom, setBottom] = useState(9);
+  const [generated] = useState(() => new Date().toISOString());
   const r: Report = {
     type,
     paper,
@@ -51,7 +54,7 @@ export default function Reports() {
   };
   const t = totals(r.days);
   const invalid = !!(start && end && start > end);
-  function preset(next: Report["type"]) {
+  function preset(next: Report["type"]): void {
     setType(next);
     if (next === reportTypes[1]) {
       setStart(dateOffset(-6));
@@ -64,7 +67,7 @@ export default function Reports() {
       setEnd("");
     }
   }
-  async function importBand() {
+  async function importBand(): Promise<void> {
     if (!art) {
       setMessage("Select the original letterhead image.");
       return;
@@ -83,21 +86,30 @@ export default function Reports() {
     try {
       const img = await createImageBitmap(art);
       const crop = (percent: number, footer: boolean) => {
-        const height = Math.round((img.height * percent) / 100),
-          width = img.width,
-          canvas = document.createElement("canvas");
+        const height = Math.round((img.height * percent) / 100);
+        const width = img.width;
+        const canvas = document.createElement("canvas");
+
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
-        if (!ctx) throw Error("Image cropping is not supported.");
+
+        if (!ctx) {
+          throw Error("Image cropping is not supported.");
+        }
+
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, width, height);
+
         ctx.drawImage(img, 0, footer ? img.height - height : 0, width, height, 0, 0, width, height);
+
         return { data: canvas.toDataURL("image/jpeg", 0.95), width, height };
       };
       try {
-        if (img.height > img.width * 2 || img.height < img.width)
+        if (img.height > img.width * 2 || img.height < img.width) {
           throw Error("Choose the original portrait letterhead image.");
+        }
+
         const b = { header: crop(top, false), footer: crop(bottom, true) };
         localStorage.setItem(bandKey, JSON.stringify(b));
         setBands(b);
@@ -109,26 +121,38 @@ export default function Reports() {
       setMessage(`Letterhead was not saved: ${(e as Error).message}`);
     }
   }
-  async function output(action: "pdf" | "csv" | "print") {
-    if (invalid) return;
+  async function output(action: "pdf" | "csv" | "print"): Promise<void> {
+    if (invalid) {
+      return;
+    }
+
     setBusy(true);
     setMessage("");
     const popup = action === "print" ? window.open("about:blank", "_blank") : null;
+
     try {
-      if (action === "print" && !popup)
+      if (action === "print" && !popup) {
         throw Error("Allow pop-ups for this site to open the print preview.");
-      const name = `ojt-${type.toLowerCase().replaceAll(" ", "-")}-${today()}`;
-      if (action === "csv")
-        download(new Blob([csv(r)], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
-      else {
-        const doc = await makePdf(r, bands);
-        if (action === "print" && popup) {
-          doc.autoPrint();
-          const url = URL.createObjectURL(doc.output("blob"));
-          popup.location.href = url;
-          setTimeout(() => URL.revokeObjectURL(url), 120000);
-        } else doc.save(`${name}.pdf`);
       }
+
+      const name = `ojt-${type.toLowerCase().replaceAll(" ", "-")}-${today()}`;
+
+      if (action === "csv") {
+        download(new Blob([csv(r)], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
+      } else {
+        const document = await makePdf(r, bands);
+
+        if (action === "print" && popup) {
+          document.autoPrint();
+          const url = URL.createObjectURL(document.output("blob"));
+
+          popup.location.href = url;
+          setTimeout(() => URL.revokeObjectURL(url), 120_000);
+        } else {
+          document.save(`${name}.pdf`);
+        }
+      }
+
       try {
         snapshot(r);
         setMessage(
@@ -139,9 +163,9 @@ export default function Reports() {
       } catch {
         setMessage("Report generated, but local storage was full and the snapshot was not saved.");
       }
-    } catch (e) {
+    } catch (cause) {
       popup?.close();
-      setMessage((e as Error).message);
+      setMessage(cause instanceof Error ? cause.message : "Report generation failed.");
     } finally {
       setBusy(false);
     }

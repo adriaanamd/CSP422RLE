@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "../../lib/navigation";
+import { useState, type ChangeEvent } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
   Badge,
@@ -17,11 +16,13 @@ import {
   panel,
 } from "../../components/ui";
 import { pretty, today } from "../../lib/dates";
+import { Link, useNavigate, useParams } from "../../lib/navigation";
 import { useStore } from "../../services/store";
 import type { Comment, Post } from "../../types/domain";
 import { ArticleContent, Missing, videoId } from "../vlog/Public";
 
 const states = ["Draft", "Published", "Archived"] as const;
+
 const defaultPost: Post = {
   id: "",
   slug: "",
@@ -39,28 +40,38 @@ const defaultPost: Post = {
   plays: 0,
   events: [],
 };
+
 export function Cms() {
   const { state, update } = useStore();
-  const [search, setSearch] = useState(""),
-    [status, setStatus] = useState(""),
-    [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [message, setMessage] = useState("");
   const [deleting, setDeleting] = useState<Post>();
+  const normalizedSearch = search.toLowerCase();
   const list = state.posts.filter(
     (p) =>
       (!status || p.status === status) &&
-      `${p.title} ${p.slug} ${p.category}`.toLowerCase().includes(search.toLowerCase()),
+      `${p.title} ${p.slug} ${p.category}`.toLowerCase().includes(normalizedSearch),
   );
-  function change(p: Post, next: Post, action: string) {
-    update((s) => ({ ...s, posts: s.posts.map((x) => (x.id === p.id ? next : x)) }), {
-      action,
-      entity: "Vlog post",
-      record: p.title,
-      summary: `${action} "${p.title}".`,
-      before: { status: p.status, pinned: p.pinned },
-      after: { status: next.status, pinned: next.pinned },
-    });
+
+  function change(p: Post, next: Post, action: string): void {
+    update(
+      (state) => ({
+        ...state,
+        posts: state.posts.map((currentPost) => (currentPost.id === p.id ? next : currentPost)),
+      }),
+      {
+        action,
+        entity: "Vlog post",
+        record: p.title,
+        summary: `${action} "${p.title}".`,
+        before: { status: p.status, pinned: p.pinned },
+        after: { status: next.status, pinned: next.pinned },
+      },
+    );
     setMessage(`Post ${action.toLowerCase()}.`);
   }
+
   return (
     <>
       <Heading
@@ -225,15 +236,19 @@ const schema = z.object({
   status: z.enum(states),
   pinned: z.boolean(),
 });
+
 type Editable = z.infer<typeof schema>;
-const slugify = (s: string) =>
-  s
+
+function slugify(value: string): string {
+  return value
     .toLowerCase()
     .trim()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+}
+
 export function Editor() {
   const { id } = useParams();
   const { state } = useStore();
@@ -243,10 +258,10 @@ export function Editor() {
 function EditorForm({ saved }: { saved: Post }) {
   const { state, update } = useStore();
   const navigate = useNavigate();
-  const [preview, setPreview] = useState(false),
-    [editedSlug, setEditedSlug] = useState(!!saved.id),
-    [message, setMessage] = useState(""),
-    [loadingCover, setLoadingCover] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [editedSlug, setEditedSlug] = useState(!!saved.id);
+  const [message, setMessage] = useState("");
+  const [loadingCover, setLoadingCover] = useState(false);
   const {
     register,
     handleSubmit,
@@ -258,7 +273,7 @@ function EditorForm({ saved }: { saved: Post }) {
   // oxlint-disable-next-line react/incompatible-library -- React Hook Form owns this subscription API.
   const v = watch();
   const renderPost = { ...saved, ...v };
-  function save(value: Editable, draft = false) {
+  function save(value: Editable, draft = false): void {
     if (state.posts.some((p) => p.slug === value.slug && p.id !== saved.id)) {
       setError("slug", { message: "This slug is already used by another post." });
       return;
@@ -288,10 +303,40 @@ function EditorForm({ saved }: { saved: Post }) {
         },
       );
       navigate("/dashboard/vlog");
-    } catch (e) {
-      setMessage((e as Error).message);
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : "Post could not be saved.");
     }
   }
+
+  function handleCoverChange(event: ChangeEvent<HTMLInputElement>): void {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (file.size > 525000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setMessage("Choose a JPEG, PNG, or WebP cover up to 525 KB.");
+      return;
+    }
+
+    setLoadingCover(true);
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setValue("cover", String(reader.result));
+      setLoadingCover(false);
+      setMessage("Public cover selected.");
+    };
+
+    reader.onerror = () => {
+      setLoadingCover(false);
+      setMessage("Cover could not be read.");
+    };
+
+    reader.readAsDataURL(file);
+  }
+
   return (
     <>
       <Link to="/dashboard/vlog" className={`${btn({ variant: "ghost" })} mb-3`}>
@@ -335,29 +380,7 @@ function EditorForm({ saved }: { saved: Post }) {
               type="file"
               accept="image/png,image/jpeg,image/webp"
               className={field}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                if (
-                  f.size > 525000 ||
-                  !["image/jpeg", "image/png", "image/webp"].includes(f.type)
-                ) {
-                  setMessage("Choose a JPEG, PNG, or WebP cover up to 525 KB.");
-                  return;
-                }
-                setLoadingCover(true);
-                const r = new FileReader();
-                r.onload = () => {
-                  setValue("cover", String(r.result));
-                  setLoadingCover(false);
-                  setMessage("Public cover selected.");
-                };
-                r.onerror = () => {
-                  setLoadingCover(false);
-                  setMessage("Cover could not be read.");
-                };
-                r.readAsDataURL(f);
-              }}
+              onChange={handleCoverChange}
             />
           </Field>
           <Field label="Category or week label" error={errors.category?.message}>
@@ -429,20 +452,20 @@ function PostPreview({ post }: { post: Post }) {
 }
 function Summary({ posts, comments }: { posts: Post[]; comments: Comment[] }) {
   const metrics = [
-    ["Total posts", posts.length],
-    ["Published posts", posts.filter((p) => p.status === "Published").length],
-    ["Draft posts", posts.filter((p) => p.status === "Draft").length],
-    ["Total views", posts.reduce((n, p) => n + p.views, 0)],
-    ["Total reactions", posts.reduce((n, p) => n + p.likes, 0)],
-    ["Total comments", comments.length],
-    ["Video plays", posts.reduce((n, p) => n + p.plays, 0)],
+    { label: "Total posts", value: posts.length },
+    { label: "Published posts", value: posts.filter((p) => p.status === "Published").length },
+    { label: "Draft posts", value: posts.filter((p) => p.status === "Draft").length },
+    { label: "Total views", value: posts.reduce((n, p) => n + p.views, 0) },
+    { label: "Total reactions", value: posts.reduce((n, p) => n + p.likes, 0) },
+    { label: "Total comments", value: comments.length },
+    { label: "Video plays", value: posts.reduce((n, p) => n + p.plays, 0) },
   ];
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-      {metrics.map(([label, value]) => (
-        <div className={`${panel} p-4`} key={label}>
-          <p className="text-muted">{label}</p>
-          <p className="mt-1 text-2xl font-extrabold">{value}</p>
+      {metrics.map((metric) => (
+        <div className={`${panel} p-4`} key={metric.label}>
+          <p className="text-muted">{metric.label}</p>
+          <p className="mt-1 text-2xl font-extrabold">{metric.value}</p>
         </div>
       ))}
     </div>
@@ -457,14 +480,16 @@ function Engagement({ posts, compact = false }: { posts: Post[]; compact?: boole
     .flatMap((p) => p.events)
     .sort((a, b) => a.date.localeCompare(b.date))
     .forEach((e) => {
-      const r = dates.get(e.date) || {
+      const record = dates.get(e.date) || {
         date: pretty(e.date).split(",")[0],
         Views: 0,
         Reactions: 0,
         Video: 0,
       };
-      r[e.type === "views" ? "Views" : e.type === "likes" ? "Reactions" : "Video"]++;
-      dates.set(e.date, r);
+      const key = e.type === "views" ? "Views" : e.type === "likes" ? "Reactions" : "Video";
+
+      record[key] += 1;
+      dates.set(e.date, record);
     });
   return (
     <section className={`${panel} min-w-0 p-4`}>
@@ -523,9 +548,13 @@ export function Analytics() {
   const { id } = useParams();
   const { state } = useStore();
   const post = state.posts.find((p) => p.id === id);
-  if (id && !post) return <Missing />;
-  const posts = post ? [post] : state.posts,
-    comments = post ? state.comments.filter((c) => c.postId === post.id) : state.comments;
+
+  if (id && !post) {
+    return <Missing />;
+  }
+
+  const posts = post ? [post] : state.posts;
+  const comments = post ? state.comments.filter((c) => c.postId === post.id) : state.comments;
   return (
     <>
       {post && (
@@ -554,24 +583,29 @@ export function Analytics() {
 }
 export function Comments() {
   const { state, update } = useStore();
-  const [filter, setFilter] = useState("Pending"),
-    [remove, setRemove] = useState<Comment>();
+  const [filter, setFilter] = useState("Pending");
+  const [remove, setRemove] = useState<Comment>();
   const list = state.comments.filter((c) => !filter || c.status === filter);
-  function change(c: Comment, status?: Comment["status"]) {
+
+  function change(comment: Comment, nextStatus?: Comment["status"]): void {
     update(
-      (s) => ({
-        ...s,
-        comments: status
-          ? s.comments.map((x) => (x.id === c.id ? { ...x, status } : x))
-          : s.comments.filter((x) => x.id !== c.id),
+      (state) => ({
+        ...state,
+        comments: nextStatus
+          ? state.comments.map((currentComment) =>
+              currentComment.id === comment.id
+                ? { ...currentComment, status: nextStatus }
+                : currentComment,
+            )
+          : state.comments.filter((currentComment) => currentComment.id !== comment.id),
       }),
       {
-        action: status ?? "Deleted",
+        action: nextStatus ?? "Deleted",
         entity: "Vlog comment",
-        record: c.id,
-        summary: `${status ?? "Deleted"} comment from ${c.name}.`,
-        before: c.status,
-        after: status,
+        record: comment.id,
+        summary: `${nextStatus ?? "Deleted"} comment from ${comment.name}.`,
+        before: comment.status,
+        after: nextStatus,
       },
     );
     setRemove(undefined);

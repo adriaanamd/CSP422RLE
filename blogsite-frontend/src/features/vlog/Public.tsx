@@ -13,9 +13,7 @@ import {
   MapPin,
   Search,
 } from "lucide-react";
-import { Link, NavLink, Outlet, useParams } from "../../lib/navigation";
 import ReactMarkdown from "react-markdown";
-import { useStore } from "../../services/store";
 import {
   Badge,
   Brand,
@@ -29,11 +27,18 @@ import {
   panel,
 } from "../../components/ui";
 import { pretty, today } from "../../lib/dates";
+import { Link, NavLink, Outlet, useParams } from "../../lib/navigation";
+import { useStore } from "../../services/store";
 import type { Post } from "../../types/domain";
 
-export const published = (posts: Post[]) =>
-  posts.filter((p) => p.status === "Published").sort((a, b) => b.date.localeCompare(a.date));
+export function published(posts: Post[]): Post[] {
+  return posts
+    .filter((post) => post.status === "Published")
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
 const shell = "mx-auto w-full max-w-[1280px] px-5 sm:px-9 lg:px-14";
+
 export function PublicLayout() {
   const { role } = useStore();
   return (
@@ -91,6 +96,7 @@ export function PublicLayout() {
     </>
   );
 }
+
 export function Home() {
   const { state } = useStore();
   return (
@@ -162,6 +168,7 @@ export function Home() {
     </main>
   );
 }
+
 export function About() {
   const { state } = useStore();
   return (
@@ -194,8 +201,12 @@ export function About() {
     </main>
   );
 }
+
 export function PostGrid({ posts }: { posts: Post[] }) {
-  if (!posts.length) return <Notice>No published entries match your search.</Notice>;
+  if (!posts.length) {
+    return <Notice>No published entries match your search.</Notice>;
+  }
+
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {posts.map((p) => (
@@ -232,15 +243,15 @@ export function PostGrid({ posts }: { posts: Post[] }) {
     </div>
   );
 }
+
 export function Vlog() {
   const { state } = useStore();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const normalizedQuery = query.toLowerCase();
   const list = published(state.posts)
     .sort((a, b) => Number(b.pinned) - Number(a.pinned))
-    .filter((p) =>
-      `${p.title} ${p.excerpt} ${p.category}`.toLowerCase().includes(query.toLowerCase()),
-    );
+    .filter((p) => `${p.title} ${p.excerpt} ${p.category}`.toLowerCase().includes(normalizedQuery));
   const pages = Math.max(1, Math.ceil(list.length / 6));
   const now = Math.min(pages, page);
   return (
@@ -280,7 +291,8 @@ export function Vlog() {
     </main>
   );
 }
-export function videoId(url: string) {
+
+export function videoId(url: string): string | undefined {
   try {
     const u = new URL(url);
     const id =
@@ -294,6 +306,7 @@ export function videoId(url: string) {
     return undefined;
   }
 }
+
 export function ArticleContent({ post, onPlay }: { post: Post; onPlay?: () => void }) {
   const [playing, setPlaying] = useState(false);
   const id = videoId(post.youtube);
@@ -325,34 +338,39 @@ export function ArticleContent({ post, onPlay }: { post: Post; onPlay?: () => vo
     </>
   );
 }
+
 export function Article() {
   const { slug } = useParams();
   const { state, update } = useStore();
   const post = published(state.posts).find((p) => p.slug === slug);
-  const [name, setName] = useState(""),
-    [text, setText] = useState(""),
-    [notice, setNotice] = useState("");
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [notice, setNotice] = useState("");
   const engage = useCallback(
     (type: "views" | "likes" | "plays") => {
-      if (!post) return;
-      update((s) => ({
-        ...s,
+      if (!post) {
+        return;
+      }
+
+      update((state) => ({
+        ...state,
         reacted:
           type === "likes"
-            ? s.reacted.includes(post.id)
-              ? s.reacted.filter((x) => x !== post.id)
-              : [...s.reacted, post.id]
-            : s.reacted,
-        posts: s.posts.map((p) =>
-          p.id !== post.id
-            ? p
+            ? state.reacted.includes(post.id)
+              ? state.reacted.filter((id) => id !== post.id)
+              : [...state.reacted, post.id]
+            : state.reacted,
+        posts: state.posts.map((currentPost) =>
+          currentPost.id !== post.id
+            ? currentPost
             : {
-                ...p,
+                ...currentPost,
                 [type]: Math.max(
                   0,
-                  p[type] + (type === "likes" && s.reacted.includes(p.id) ? -1 : 1),
+                  currentPost[type] +
+                    (type === "likes" && state.reacted.includes(currentPost.id) ? -1 : 1),
                 ),
-                events: [...p.events, { date: today(), type }],
+                events: [...currentPost.events, { date: today(), type }],
               },
         ),
       }));
@@ -365,7 +383,9 @@ export function Article() {
       engage("views");
     }
   }, [engage, post]);
-  if (!post) return <Missing />;
+  if (!post) {
+    return <Missing />;
+  }
   return (
     <main className={`${shell} py-8`}>
       <Link to="/vlog" className={btn({ variant: "ghost" })}>
@@ -410,23 +430,24 @@ export function Article() {
                 return;
               }
               const last = Number(sessionStorage.getItem("last-comment") || 0);
+
               if (Date.now() - last < 15000) {
                 setNotice("Please wait a few seconds before posting again.");
                 return;
               }
+
+              const comment = {
+                id: crypto.randomUUID(),
+                postId: post.id,
+                name: name.trim(),
+                text: text.trim(),
+                date: today(),
+                status: "Pending" as const,
+              };
+
               update((s) => ({
                 ...s,
-                comments: [
-                  ...s.comments,
-                  {
-                    id: crypto.randomUUID(),
-                    postId: post.id,
-                    name: name.trim(),
-                    text: text.trim(),
-                    date: today(),
-                    status: "Pending",
-                  },
-                ],
+                comments: [...s.comments, comment],
               }));
               sessionStorage.setItem("last-comment", String(Date.now()));
               setText("");
@@ -469,6 +490,7 @@ export function Article() {
     </main>
   );
 }
+
 export function Missing() {
   return (
     <main className={`${shell} grid min-h-[55vh] place-items-center py-12 text-center`}>
