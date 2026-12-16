@@ -1,0 +1,6 @@
+{
+  "$schema": "https://oxc.rs/schema/oxlint.json",
+  "rules": {
+    "jsx-a11y/prefer-tag-over-role": "off"
+  }
+}
