@@ -11,7 +11,9 @@ logs/
 *.log
 .claude-replay.*
 .tmp-*
-/.figma/design-context/
+playwright-report/
+test-results/
+.tanstack/
 
 # Platform-managed agentplat state, not project source. In the
 # client-initiated single-repo workspace layout (make's `Path: "."` spec) the

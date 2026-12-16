@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800;850&display=swap');
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-tint: var(--tint);
+}
+
+@layer base {
+  :root { --paper: #faf9f6; --surface: #fff; --ink: #20231f; --muted: #575e56; --line: #e6e4dd; --accent: #a63e1b; --tint: #f9eee5; }
+  .dark { color-scheme: dark; --paper: #171a17; --surface: #202520; --ink: #f2f1ea; --muted: #b9c2b7; --line: #383f38; --accent: #ffad84; --tint: #38271f; }
+  body { @apply bg-paper text-ink font-sans text-sm; }
+  button:not(:disabled) { cursor: pointer; }
+  input[type='checkbox'] { accent-color: #a63e1b; }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
