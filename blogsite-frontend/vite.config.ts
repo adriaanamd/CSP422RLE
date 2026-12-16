@@ -26,7 +26,7 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    outDir: path.resolve(frontendRoot, "..", "dist"),
+    outDir: path.resolve(frontendRoot, "dist"),
   },
   plugins: [tailwindcss(), tanstackStart({ spa: { enabled: true } }), react()],
 });
