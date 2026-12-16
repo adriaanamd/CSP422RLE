@@ -1,0 +1,5 @@
+{
+  "ignorePatterns": [
+    "blogsite-frontend/src/routeTree.gen.ts"
+  ]
+}
