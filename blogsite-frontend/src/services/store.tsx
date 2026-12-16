@@ -1,98 +1,70 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { seed } from "../mocks/seed";
-import type { Audit, Role, State } from "../types/domain";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Profile, Role, State } from "../types/domain";
+import { backendApi, getSealedSessionToken, setSealedSessionToken } from "./api";
 
-const repositoryKey = "ojt-journey-v1";
-const sessionKey = "ojt-session";
 const themeKey = "ojt-theme";
 
-export interface DemoRepository {
-  read(): State;
-  write(state: State): void;
-}
+const emptyProfile: Profile = {
+  company: "",
+  logo: "",
+  address: "",
+  department: "",
+  position: "",
+  supervisor: "",
+  designation: "",
+  contact: "",
+  start: "",
+  end: "",
+  student: "",
+  studentId: "",
+  program: "",
+  section: "",
+  adviser: "",
+  hours: 400,
+  breakDefault: 60,
+  dailyCap: 8,
+  weekends: false,
+  publicPlacement: "",
+};
 
-type Update = (
-  apply: (state: State) => State,
-  event?: Omit<Audit, "id" | "date" | "actor">,
-) => void;
-
-type Session = {
-  role: Role;
-  invited?: boolean;
+const emptyState: State = {
+  days: [],
+  posts: [],
+  comments: [],
+  profile: emptyProfile,
+  audit: [],
+  reacted: [],
 };
 
 type StoreValue = {
   state: State;
-  update: Update;
   role: Role | null;
-  signIn: (role: Role, invited?: boolean) => void;
-  signOut: () => void;
+  ready: boolean;
+  mutateState: (apply: (current: State) => State) => void;
+  refreshWorkspace: () => Promise<void>;
+  completeAuth: (role: Role) => Promise<void>;
+  signOut: () => Promise<void>;
   dark: boolean;
   toggleTheme: () => void;
 };
 
-export const repository: DemoRepository = {
-  read() {
-    try {
-      const stored = typeof window === "undefined" ? null : localStorage.getItem(repositoryKey);
-
-      return stored ? JSON.parse(stored) : seed();
-    } catch {
-      return seed();
-    }
-  },
-
-  write(state) {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(repositoryKey, JSON.stringify(state));
-    }
-  },
-};
-
-function readSession(): Session | null {
-  try {
-    if (typeof window === "undefined") {
-      return null;
-    }
-
-    return JSON.parse(localStorage.getItem(sessionKey) || "null");
-  } catch {
-    return null;
-  }
-}
-
 export function hasStoredWorkspaceSession(): boolean {
-  const session = readSession();
-
-  if (!session?.role) {
-    return false;
-  }
-
-  if (session.invited && repository.read().invitation?.status !== "Accepted") {
-    return false;
-  }
-
-  return true;
+  return Boolean(getSealedSessionToken());
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
 
-function writeSession(session: Session | null): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  if (session) {
-    localStorage.setItem(sessionKey, JSON.stringify(session));
-    return;
-  }
-
-  localStorage.removeItem(sessionKey);
-}
-
 export function RootStore({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(repository.read);
-  const [session, setSession] = useState<Session | null>(readSession);
+  const [state, setState] = useState<State>(emptyState);
+  const [role, setRole] = useState<Role | null>(null);
+  const [ready, setReady] = useState(false);
   const [dark, setDark] = useState(
     () => typeof window !== "undefined" && localStorage.getItem(themeKey) === "dark",
   );
@@ -101,62 +73,102 @@ export function RootStore({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
 
-  const role =
-    session?.invited && state.invitation?.status !== "Accepted" ? null : (session?.role ?? null);
-
-  const update: Update = (apply, event) => {
-    const next = apply(repository.read());
-
-    if (event) {
-      if (role !== "student") {
-        throw Error("This action is available to the student only.");
-      }
-
-      next.audit = [
-        {
-          ...event,
-          id: crypto.randomUUID(),
-          date: new Date().toISOString(),
-          actor: state.profile.student,
+  const loadPublic = useCallback(async () => {
+    try {
+      const pub = await backendApi.workspace.getPublicBundle();
+      setRole(null);
+      setState({
+        ...emptyState,
+        profile: {
+          ...emptyProfile,
+          ...pub.publicProfile,
         },
-        ...next.audit,
-      ];
+        posts: pub.posts,
+        comments: pub.comments,
+        reacted: pub.reacted,
+      });
+    } catch {
+      setRole(null);
+      setState(emptyState);
+    }
+  }, []);
+
+  const refreshWorkspace = useCallback(async () => {
+    const token = getSealedSessionToken();
+    if (!token) {
+      await loadPublic();
+      return;
     }
 
-    repository.write(next);
-    setState(next);
-  };
-
-  const toggleTheme = () => {
-    const nextTheme = dark ? "light" : "dark";
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem(themeKey, nextTheme);
+    try {
+      const bundle = await backendApi.workspace.getDashboardBundle();
+      setRole(bundle.role);
+      setState({
+        days: bundle.days ?? [],
+        posts: bundle.posts ?? [],
+        comments: bundle.comments ?? [],
+        profile: bundle.profile ?? emptyProfile,
+        invitation: bundle.invitation,
+        adviserAccount: bundle.adviserAccount,
+        audit: bundle.audit ?? [],
+        reacted: bundle.reacted ?? [],
+      });
+    } catch {
+      setSealedSessionToken(undefined);
+      await loadPublic();
     }
+  }, [loadPublic]);
 
-    setDark(!dark);
-  };
+  useEffect(() => {
+    let active = true;
+    void refreshWorkspace().finally(() => {
+      if (active) {
+        setReady(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [refreshWorkspace]);
 
-  const signIn = (nextRole: Role, invited = false) => {
-    const nextSession = { role: nextRole, invited };
+  const mutateState = useCallback((apply: (current: State) => State) => {
+    setState((current) => apply(current));
+  }, []);
 
-    writeSession(nextSession);
-    setSession(nextSession);
-  };
+  const completeAuth = useCallback(
+    async (nextRole: Role) => {
+      setRole(nextRole);
+      await refreshWorkspace();
+    },
+    [refreshWorkspace],
+  );
 
-  const signOut = () => {
-    writeSession(null);
-    setSession(null);
-  };
+  const signOut = useCallback(async () => {
+    await backendApi.auth.logout();
+    setRole(null);
+    await loadPublic();
+  }, [loadPublic]);
+
+  const toggleTheme = useCallback(() => {
+    setDark((prev) => {
+      const nextTheme = prev ? "light" : "dark";
+      if (typeof window !== "undefined") {
+        localStorage.setItem(themeKey, nextTheme);
+      }
+      return !prev;
+    });
+  }, []);
 
   const value: StoreValue = {
     state,
-    update,
     role,
+    ready,
+    mutateState,
+    refreshWorkspace,
+    completeAuth,
+    signOut,
     dark,
     toggleTheme,
-    signIn,
-    signOut,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
