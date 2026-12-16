@@ -288,7 +288,7 @@ export const backendApi = {
 
   vlog: {
     savePost(
-      post: Omit<Post, "views" | "likes" | "plays" | "events"> & { id?: string },
+      post: Omit<Post, "id" | "views" | "likes" | "plays" | "events"> & { id?: string },
     ): Promise<{ post: Post; auditEvent: Audit }> {
       return callEdge("vlog", {
         action: "save-post",

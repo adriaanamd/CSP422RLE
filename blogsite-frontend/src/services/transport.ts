@@ -23,8 +23,7 @@ function getEdgeConfig(): { baseUrl: string; anonKey?: string } {
   const envUrl = import.meta.env.VITE_EDGE_FUNCTIONS_URL?.trim();
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
   const baseUrl = (
-    envUrl ||
-    (supabaseUrl ? `${supabaseUrl.replace(/\/$/, "")}/functions/v1` : "/functions/v1")
+    envUrl || (supabaseUrl ? `${supabaseUrl.replace(/\/$/, "")}/functions/v1` : "/functions/v1")
   ).replace(/\/$/, "");
   const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || undefined;
   return { baseUrl, anonKey };
@@ -67,11 +66,9 @@ function buildGatewayHeaders(anonKey?: string): Record<string, string> {
 
 async function performHandshake(): Promise<ActiveChannel> {
   const { baseUrl, anonKey } = getEdgeConfig();
-  const clientKeys = await crypto.subtle.generateKey(
-    { name: "ECDH", namedCurve: "P-256" },
-    false,
-    ["deriveBits"],
-  );
+  const clientKeys = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, [
+    "deriveBits",
+  ]);
   const clientPublicKeyJwk = await crypto.subtle.exportKey("jwk", clientKeys.publicKey);
 
   const response = await fetch(`${baseUrl}/transport-handshake`, {
@@ -215,9 +212,7 @@ export async function callEdge<TReq, TRes>(
     body: JSON.stringify(envelope),
   });
 
-  const rawBody = (await response.json()) as
-    | EncryptedEnvelope
-    | { error?: string; code?: string };
+  const rawBody = (await response.json()) as EncryptedEnvelope | { error?: string; code?: string };
 
   if ("code" in rawBody && rawBody.code && retryOnExpired) {
     activeChannel = null;

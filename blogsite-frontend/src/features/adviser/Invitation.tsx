@@ -89,8 +89,8 @@ export default function Invitation() {
 
       <section className={`${panel} grid max-w-2xl gap-4 p-5`}>
         <Notice>
-          Invitations are email-bound, single-use, and valid for seven days. The adviser cannot
-          edit or approve attendance.
+          Invitations are email-bound, single-use, and valid for seven days. The adviser cannot edit
+          or approve attendance.
         </Notice>
 
         <form className="grid gap-3" onSubmit={(e) => void submitInvitation(e)}>

@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Profile, Role, State } from "../types/domain";
 import { backendApi, getSealedSessionToken, setSealedSessionToken } from "./api";
 
@@ -121,11 +114,13 @@ export function RootStore({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void refreshWorkspace().finally(() => {
-      if (active) {
-        setReady(true);
-      }
-    });
+    void Promise.resolve()
+      .then(() => refreshWorkspace())
+      .finally(() => {
+        if (active) {
+          setReady(true);
+        }
+      });
     return () => {
       active = false;
     };

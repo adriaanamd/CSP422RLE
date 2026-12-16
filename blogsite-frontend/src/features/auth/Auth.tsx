@@ -139,33 +139,26 @@ export function Register() {
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
   const token = params.get("invite") ?? "";
-  const [checking, setChecking] = useState(Boolean(token));
-  const [valid, setValid] = useState(false);
+  const [verification, setVerification] = useState<{ token: string; valid: boolean } | null>(null);
+  const checking = Boolean(token) && verification?.token !== token;
+  const valid = Boolean(token) && verification?.token === token && verification.valid;
 
   useEffect(() => {
     if (!token) {
-      setChecking(false);
-      setValid(false);
       return;
     }
 
     let active = true;
-    setChecking(true);
     void backendApi.auth
       .verifyInvitation(token)
       .then((res) => {
         if (active) {
-          setValid(res.valid);
+          setVerification({ token, valid: res.valid });
         }
       })
       .catch(() => {
         if (active) {
-          setValid(false);
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setChecking(false);
+          setVerification({ token, valid: false });
         }
       });
 
