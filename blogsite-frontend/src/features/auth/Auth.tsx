@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -11,19 +11,9 @@ import {
   useNavigate,
   useSearchParams,
 } from "../../lib/navigation";
+import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
-import type { Invitation, Role } from "../../types/domain";
-
-export const demo = {
-  student: {
-    email: "student@ojt.demo",
-    password: "Student123!",
-  },
-  adviser: {
-    email: "adviser@ojt.demo",
-    password: "Adviser123!",
-  },
-};
+import type { Invitation } from "../../types/domain";
 
 const loginSchema = z.object({
   email: z.email(),
@@ -44,23 +34,26 @@ type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
 export function inviteValid(invitation?: Invitation): boolean {
-  return Boolean(
-    invitation?.status === "Pending" && Date.now() - Date.parse(invitation.created) < 7 * 86400000,
-  );
-}
-
-async function hashPassword(password: string): Promise<string> {
-  const encoded = new TextEncoder().encode(password);
-  const digest = await crypto.subtle.digest("SHA-256", encoded);
-
-  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join(
-    "",
-  );
+  if (!invitation || invitation.status !== "Pending") {
+    return false;
+  }
+  const expiresMs = invitation.expiresAt
+    ? Date.parse(invitation.expiresAt)
+    : Date.parse(invitation.created) + 7 * 86400000;
+  return expiresMs > Date.now();
 }
 
 export function Guard({ owner = false, children }: { owner?: boolean; children?: ReactNode }) {
-  const { role } = useStore();
+  const { role, ready } = useStore();
   const location = useLocation();
+
+  if (!ready) {
+    return (
+      <main className="mx-auto max-w-lg px-5 py-12">
+        <Notice>Verifying encrypted workspace session…</Notice>
+      </main>
+    );
+  }
 
   if (!role) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -74,7 +67,7 @@ export function Guard({ owner = false, children }: { owner?: boolean; children?:
 }
 
 export function Login() {
-  const { state, signIn } = useStore();
+  const { completeAuth } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
   const [message, setMessage] = useState("");
@@ -82,39 +75,24 @@ export function Login() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
 
   async function submitLogin({ email, password }: LoginValues): Promise<void> {
     setMessage("");
-
-    const normalizedEmail = email.toLowerCase();
-    const role = (Object.keys(demo) as Role[]).find(
-      (candidate) =>
-        demo[candidate].email === normalizedEmail && demo[candidate].password === password,
-    );
     const from = (location.state as { from?: string } | undefined)?.from;
 
-    if (role) {
-      signIn(role);
+    try {
+      const res = await backendApi.auth.login(email.trim().toLowerCase(), password);
+      await completeAuth(res.role);
       navigate(from || "/dashboard");
-      return;
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Email or password is incorrect, or the invitation was revoked.",
+      );
     }
-
-    const hasAcceptedInvitation =
-      state.invitation?.status === "Accepted" && state.adviserAccount?.email === normalizedEmail;
-    const passwordMatches =
-      hasAcceptedInvitation &&
-      state.adviserAccount?.passwordHash === (await hashPassword(password));
-
-    if (passwordMatches) {
-      signIn("adviser", true);
-      navigate("/dashboard");
-      return;
-    }
-
-    setMessage("Email or password is incorrect, or the invitation was revoked.");
   }
 
   return (
@@ -122,26 +100,6 @@ export function Login() {
       <div className={`${panel} p-6 sm:p-8`}>
         <h1 className="text-3xl font-extrabold tracking-tight">Sign in</h1>
         <p className="mt-2 mb-5 text-muted">Open the private practicum workspace.</p>
-
-        <Notice>
-          Prototype authentication only. Accounts, role guards, and workspace data are simulated in
-          this browser.
-        </Notice>
-
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {(Object.keys(demo) as Role[]).map((role) => (
-            <Button
-              key={role}
-              onClick={() => {
-                setValue("email", demo[role].email);
-                setValue("password", demo[role].password);
-                setMessage("");
-              }}
-            >
-              {role === "student" ? "Student demo" : "Adviser demo"}
-            </Button>
-          ))}
-        </div>
 
         <form onSubmit={handleSubmit(submitLogin)} noValidate className="mt-5 grid gap-4">
           <Field label="Email" error={errors.email?.message}>
@@ -176,13 +134,45 @@ export function Login() {
 }
 
 export function Register() {
-  const { state, update, signIn } = useStore();
+  const { completeAuth } = useStore();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
-  const [verified, setVerified] = useState(false);
-  const invitation = state.invitation;
-  const valid = inviteValid(invitation) && invitation?.token === params.get("invite");
+  const token = params.get("invite") ?? "";
+  const [checking, setChecking] = useState(Boolean(token));
+  const [valid, setValid] = useState(false);
+
+  useEffect(() => {
+    if (!token) {
+      setChecking(false);
+      setValid(false);
+      return;
+    }
+
+    let active = true;
+    setChecking(true);
+    void backendApi.auth
+      .verifyInvitation(token)
+      .then((res) => {
+        if (active) {
+          setValid(res.valid);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setValid(false);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setChecking(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const {
     register,
@@ -190,59 +180,17 @@ export function Register() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      email: valid ? invitation?.email : "",
-    },
   });
 
   async function submitRegistration(values: RegisterValues): Promise<void> {
-    if (!valid || !invitation || values.email.toLowerCase() !== invitation.email) {
-      setMessage("Use the email address named in your active invitation.");
-      return;
-    }
-
-    if (!verified) {
-      setMessage("Simulate email verification before registering.");
-      return;
-    }
-
-    const passwordHash = await hashPassword(values.password);
-
-    update((currentState) => {
-      if (
-        !inviteValid(currentState.invitation) ||
-        currentState.invitation?.token !== invitation.token
-      ) {
-        throw Error("Invitation no longer available.");
-      }
-
-      return {
-        ...currentState,
-        invitation: {
-          ...invitation,
-          status: "Accepted" as const,
-        },
-        adviserAccount: {
-          email: values.email.toLowerCase(),
-          name: values.name,
-          passwordHash,
-        },
-        audit: [
-          {
-            id: crypto.randomUUID(),
-            date: new Date().toISOString(),
-            actor: values.name,
-            action: "Accepted",
-            entity: "Invitation",
-            record: invitation.email,
-            summary: "Adviser registered with simulated email verification.",
-          },
-          ...currentState.audit,
-        ],
-      };
+    setMessage("");
+    const res = await backendApi.auth.registerAdviser({
+      token,
+      email: values.email.trim().toLowerCase(),
+      name: values.name.trim(),
+      password: values.password,
     });
-
-    signIn("adviser", true);
+    await completeAuth(res.role);
     navigate("/dashboard");
   }
 
@@ -257,11 +205,13 @@ export function Register() {
       <div className={`${panel} p-6 sm:p-8`}>
         <h1 className="mb-4 text-3xl font-extrabold">Adviser registration</h1>
 
-        {!valid ? (
+        {checking ? (
+          <Notice>Checking invitation status…</Notice>
+        ) : !valid ? (
           <>
             <Notice>
-              An active invitation link is required. Links expire after seven days and only work in
-              the browser where they were generated.
+              An active invitation link is required. Links expire after seven days and can only be
+              used once with the invited email address.
             </Notice>
             <Link
               to="/login"
@@ -272,7 +222,9 @@ export function Register() {
           </>
         ) : (
           <form className="grid gap-4" noValidate onSubmit={handleRegistrationSubmit}>
-            <Notice>Simulated email verification. No email is sent.</Notice>
+            <Notice>
+              Register using the exact email address named in your single-use adviser invitation.
+            </Notice>
 
             {(
               [
@@ -287,14 +239,10 @@ export function Register() {
               </Field>
             ))}
 
-            <Button aria-pressed={verified} onClick={() => setVerified(true)}>
-              {verified ? "Email verified for demo" : "Simulate email verification"}
-            </Button>
-
             {message && <Notice>{message}</Notice>}
 
             <Button type="submit" variant="primary" disabled={isSubmitting}>
-              Create adviser account
+              {isSubmitting ? "Creating account…" : "Create adviser account"}
             </Button>
           </form>
         )}

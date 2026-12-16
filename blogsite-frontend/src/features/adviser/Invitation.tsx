@@ -2,19 +2,22 @@ import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Badge, Button, Field, Heading, Notice, field, panel } from "../../components/ui";
 import { pretty } from "../../lib/dates";
+import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
 import { inviteValid } from "../auth/Auth";
 
 export default function Invitation() {
-  const { state, update } = useStore();
+  const { state, mutateState } = useStore();
   const invite = state.invitation;
 
   const [email, setEmail] = useState(invite?.email || "");
   const [message, setMessage] = useState("");
-  const href = invite ? `${location.origin}/register?invite=${invite.token}` : "";
+  const [busy, setBusy] = useState(false);
+  const href = invite?.token ? `${location.origin}/register?invite=${invite.token}` : "";
 
-  function submitInvitation(event: FormEvent<HTMLFormElement>): void {
+  async function submitInvitation(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (busy) return;
 
     const result = z.email().safeParse(email.trim().toLowerCase());
 
@@ -28,23 +31,21 @@ export default function Invitation() {
       return;
     }
 
-    const nextInvitation = {
-      email: result.data,
-      token: crypto.randomUUID(),
-      created: new Date().toISOString(),
-      status: "Pending" as const,
-    };
-
-    update((state) => ({ ...state, invitation: nextInvitation }), {
-      action: "Invited",
-      entity: "Invitation",
-      record: nextInvitation.email,
-      summary: "Generated a simulated adviser invitation.",
-      before: invite?.status,
-      after: nextInvitation.status,
-    });
-
-    setMessage("Invitation generated.");
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await backendApi.settings.inviteAdviser(result.data);
+      mutateState((current) => ({
+        ...current,
+        invitation: res.invitation,
+        audit: [res.auditEvent, ...current.audit],
+      }));
+      setMessage("Invitation generated.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to generate invitation.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function copyInvitation(): Promise<void> {
@@ -56,27 +57,27 @@ export default function Invitation() {
     }
   }
 
-  function revokeInvitation(): void {
-    if (!invite) {
+  async function revokeInvitation(): Promise<void> {
+    if (!invite || busy) {
       return;
     }
 
-    update(
-      (state) => ({
-        ...state,
-        invitation: { ...invite, status: "Revoked" },
-      }),
-      {
-        action: "Revoked",
-        entity: "Invitation",
-        record: invite.email,
-        summary: "Revoked invited adviser access.",
-        before: invite.status,
-        after: "Revoked",
-      },
-    );
-
-    setMessage("Adviser access revoked.");
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await backendApi.settings.revokeAdviser();
+      mutateState((current) => ({
+        ...current,
+        invitation: res.invitation,
+        adviserAccount: undefined,
+        audit: [res.auditEvent, ...current.audit],
+      }));
+      setMessage("Adviser access revoked.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to revoke invitation.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -88,11 +89,11 @@ export default function Invitation() {
 
       <section className={`${panel} grid max-w-2xl gap-4 p-5`}>
         <Notice>
-          Invitations are simulated, single-use, and valid for seven days in this browser. No email
-          is sent. The adviser cannot edit or approve attendance.
+          Invitations are email-bound, single-use, and valid for seven days. The adviser cannot
+          edit or approve attendance.
         </Notice>
 
-        <form className="grid gap-3" onSubmit={submitInvitation}>
+        <form className="grid gap-3" onSubmit={(e) => void submitInvitation(e)}>
           <Field label="Adviser email">
             <input
               className={field}
@@ -103,7 +104,7 @@ export default function Invitation() {
             />
           </Field>
 
-          <Button className="w-fit" type="submit" variant="primary">
+          <Button className="w-fit" type="submit" variant="primary" disabled={busy}>
             Generate invitation
           </Button>
         </form>
@@ -119,7 +120,7 @@ export default function Invitation() {
               </p>
             </div>
 
-            {inviteValid(invite) && (
+            {inviteValid(invite) && href && (
               <Field label="Invitation link">
                 <input
                   readOnly
@@ -131,12 +132,14 @@ export default function Invitation() {
             )}
 
             <div className="flex flex-wrap gap-2">
-              {inviteValid(invite) && (
+              {inviteValid(invite) && href && (
                 <Button onClick={copyInvitation}>Copy invitation link</Button>
               )}
 
               {invite.status !== "Revoked" && (
-                <Button onClick={revokeInvitation}>Revoke access</Button>
+                <Button disabled={busy} onClick={() => void revokeInvitation()}>
+                  Revoke access
+                </Button>
               )}
             </div>
           </div>
