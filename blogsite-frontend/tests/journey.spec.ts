@@ -33,6 +33,7 @@ async function inviteAndRegisterAdviser(
   await page.getByRole("button", { name: "Generate invitation" }).click();
   const href = await page.getByLabel("Invitation link").inputValue();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await page.goto(href);
   await page.getByLabel("Email", { exact: true }).fill(adviserEmail);
   await page.getByLabel("Full name").fill("Prof. Kenneth Bautista");
@@ -61,6 +62,7 @@ test("public routes, draft visibility, theme and mobile layout", async ({ page }
   await expect(page).toHaveURL(/\/dashboard\/vlog$/);
 
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Learning by doing." })).toBeVisible();
   await expect(page.getByText("Credited hours")).toHaveCount(0);
@@ -90,6 +92,7 @@ test("protected pages and adviser read-only controls", async ({ page }) => {
   await page.getByRole("button", { name: "Confirm time in" }).click();
   await expect(page.getByText("Time In saved.")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
 
   await inviteAndRegisterAdviser(page);
   await expect(page.getByRole("button", { name: "Time In" })).toHaveCount(0);
@@ -191,6 +194,7 @@ test("invitation is email-bound, single use and grants monitoring only", async (
   await page.getByRole("button", { name: "Generate invitation" }).click();
   const href = await page.getByLabel("Invitation link").inputValue();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await page.goto(href);
   await page.getByLabel("Email", { exact: true }).fill("wrong@example.test");
   await page.getByLabel("Full name").fill("Prof. Kenneth Bautista");

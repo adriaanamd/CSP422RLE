@@ -205,6 +205,7 @@ test("comments require moderation before public display and engagement tracks vi
   await expect(page).toHaveURL(/\/dashboard\/vlog$/);
 
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await page.goto("/vlog/moderation-parity-post");
 
   await page.getByLabel("Name").fill("Sam Reyes");
@@ -225,9 +226,12 @@ test("comments require moderation before public display and engagement tracks vi
   await page.getByLabel("Email").fill(OWNER_EMAIL);
   await page.getByLabel("Password").fill(OWNER_PASSWORD);
   await page.getByRole("button", { name: "Sign in to workspace" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/dashboard/vlog/comments");
-  await page.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText("No comments in this view.")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
 
   await page.goto("/vlog/moderation-parity-post");
   await expect(page.getByText("Great reflection on your internship!")).toBeVisible();
