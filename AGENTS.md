@@ -11,11 +11,13 @@ This repository contains a TanStack Start frontend and a reserved backend bounda
 - `blogsite-frontend/src/services` contains the mock repository and browser storage adapters.
 - `blogsite-frontend/src/mocks` contains demonstration fixtures.
 - `blogsite-frontend/src/types` contains shared domain types.
+- `blogsite-frontend/package.json` owns frontend dependencies and tooling.
 - `backend/supabase` is reserved for future backend work.
 
 ## Commands
 
 ```sh
+pnpm install:frontend
 pnpm dev
 pnpm build
 pnpm lint
@@ -23,7 +25,7 @@ pnpm format
 pnpm test:chromium
 ```
 
-The development server uses port `8443` by default. Playwright can manage its own server through `pnpm test` after the required browser binaries are installed.
+The development server uses port `8443` by default. Install Playwright browsers with `pnpm playwright:install`. Playwright can manage its own server through `pnpm test`.
 
 ## Styling and UI fidelity
 

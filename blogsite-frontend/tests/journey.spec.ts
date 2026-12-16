@@ -80,7 +80,7 @@ test("clock workflow requires evidence, compresses it and requires noon choice",
   await expect(page.getByText(/cannot be decoded/)).toBeVisible();
   await page
     .getByLabel("Evidence file", { exact: true })
-    .setInputFiles("blogsite-frontend/public/journal/debug.webp");
+    .setInputFiles("public/journal/debug.webp");
   await expect(page.getByText(/Compressed:.*Reduction:/)).toBeVisible();
   await page.getByRole("button", { name: "Confirm time in" }).click();
   await expect(page.getByText("Time In saved.")).toBeVisible();
@@ -94,7 +94,7 @@ test("clock workflow requires evidence, compresses it and requires noon choice",
   await page.getByRole("button", { name: "Time Out", exact: true }).click();
   await page
     .getByLabel("Evidence file", { exact: true })
-    .setInputFiles("blogsite-frontend/public/journal/reflection.webp");
+    .setInputFiles("public/journal/reflection.webp");
   await expect(page.getByText(/Compressed:.*Reduction:/)).toBeVisible();
   await page.getByRole("button", { name: "Confirm time out" }).click();
   await expect(page.getByText("Select Yes or No for the noon break.")).toBeVisible();

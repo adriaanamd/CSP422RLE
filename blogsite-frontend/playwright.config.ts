@@ -1,10 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
+
 const provided = process.env.PLAYWRIGHT_BASE_URL;
 const baseURL = provided ?? "http://localhost:4173";
+
 export default defineConfig({
-  testDir: "./blogsite-frontend/tests",
+  testDir: "./tests",
   fullyParallel: true,
-  use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
+  use: {
+    baseURL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
   reporter: [["list"], ["html", { open: "never" }]],
   webServer: provided
     ? undefined
@@ -17,6 +23,12 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
-    { name: "mobile", use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } },
+    {
+      name: "mobile",
+      use: {
+        ...devices["iPhone 13"],
+        defaultBrowserType: "chromium",
+      },
+    },
   ],
 });
