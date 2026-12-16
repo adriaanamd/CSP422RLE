@@ -1,4 +1,6 @@
 import type { Evidence } from "../types/domain";
+import { backendApi } from "./api";
+import { base64UrlToBytes, bytesToBase64Url } from "./transport";
 
 export const MAX_IMAGE = 2_000_000;
 export const allowedImages = ["image/jpeg", "image/png", "image/webp"];
@@ -7,39 +9,6 @@ export interface EvidenceStorage {
   save(blob: Blob, reported: string, revision?: number): Promise<Evidence>;
   get(key: string): Promise<Blob | undefined>;
   remove(key: string): Promise<void>;
-}
-
-function request<T>(
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const openRequest = indexedDB.open("ojt-evidence", 1);
-
-    openRequest.onupgradeneeded = () => {
-      openRequest.result.createObjectStore("images");
-    };
-
-    openRequest.onerror = () => {
-      reject(Error("Evidence storage could not be opened."));
-    };
-
-    openRequest.onsuccess = () => {
-      const database = openRequest.result;
-      const transaction = database.transaction("images", mode);
-      const request = run(transaction.objectStore("images"));
-
-      transaction.oncomplete = () => {
-        database.close();
-        resolve(request.result);
-      };
-
-      transaction.onabort = () => {
-        database.close();
-        reject(Error("Evidence could not be saved or read."));
-      };
-    };
-  });
 }
 
 async function checksum(blob: Blob): Promise<string> {
@@ -57,27 +26,33 @@ export const evidenceStorage: EvidenceStorage = {
       throw Error("Invalid compressed evidence.");
     }
 
-    const key = crypto.randomUUID();
+    const bytes = new Uint8Array(await blob.arrayBuffer());
     const hash = await checksum(blob);
 
-    await request("readwrite", (store) => store.add(blob, key));
-
-    return {
-      key,
-      bytes: blob.size,
+    return await backendApi.evidence.upload({
+      bytesBase64: bytesToBase64Url(bytes),
       mime: blob.type,
-      checksum: hash,
       reported,
-      received: new Date().toISOString(),
       revision,
-    };
+      checksum: hash,
+    });
   },
 
-  get(key) {
-    return request("readonly", (store) => store.get(key));
+  async get(key) {
+    if (!key) {
+      return undefined;
+    }
+    const { bytesBase64, mime } = await backendApi.evidence.download(key);
+    const bytes = base64UrlToBytes(bytesBase64);
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    return new Blob([copy.buffer], { type: mime });
   },
 
   async remove(key) {
-    await request("readwrite", (store) => store.delete(key));
+    if (!key) {
+      return;
+    }
+    await backendApi.evidence.cleanupOrphan(key);
   },
 };
