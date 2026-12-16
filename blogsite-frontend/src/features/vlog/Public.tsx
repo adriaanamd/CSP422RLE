@@ -26,8 +26,9 @@ import {
   field,
   panel,
 } from "../../components/ui";
-import { pretty, today } from "../../lib/dates";
+import { pretty } from "../../lib/dates";
 import { Link, NavLink, Outlet, useParams } from "../../lib/navigation";
+import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
 import type { Post } from "../../types/domain";
 
@@ -341,46 +342,78 @@ export function ArticleContent({ post, onPlay }: { post: Post; onPlay?: () => vo
 
 export function Article() {
   const { slug } = useParams();
-  const { state, update } = useStore();
+  const { state, mutateState } = useStore();
   const post = published(state.posts).find((p) => p.slug === slug);
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
   const engage = useCallback(
-    (type: "views" | "likes" | "plays") => {
+    async (type: "views" | "likes" | "plays") => {
       if (!post) {
         return;
       }
 
-      update((state) => ({
-        ...state,
-        reacted:
-          type === "likes"
-            ? state.reacted.includes(post.id)
-              ? state.reacted.filter((id) => id !== post.id)
-              : [...state.reacted, post.id]
-            : state.reacted,
-        posts: state.posts.map((currentPost) =>
-          currentPost.id !== post.id
-            ? currentPost
-            : {
-                ...currentPost,
-                [type]: Math.max(
-                  0,
-                  currentPost[type] +
-                    (type === "likes" && state.reacted.includes(currentPost.id) ? -1 : 1),
-                ),
-                events: [...currentPost.events, { date: today(), type }],
-              },
-        ),
-      }));
+      try {
+        if (type === "views") {
+          const res = await backendApi.vlog.recordView(post.id);
+          mutateState((current) => ({
+            ...current,
+            posts: current.posts.map((currentPost) =>
+              currentPost.id !== post.id
+                ? currentPost
+                : {
+                    ...currentPost,
+                    views: currentPost.views + 1,
+                    events: [...currentPost.events, { date: res.date, type }],
+                  },
+            ),
+          }));
+          return;
+        }
+
+        if (type === "plays") {
+          const res = await backendApi.vlog.recordPlay(post.id);
+          mutateState((current) => ({
+            ...current,
+            posts: current.posts.map((currentPost) =>
+              currentPost.id !== post.id
+                ? currentPost
+                : {
+                    ...currentPost,
+                    plays: currentPost.plays + 1,
+                    events: [...currentPost.events, { date: res.date, type }],
+                  },
+            ),
+          }));
+          return;
+        }
+
+        const res = await backendApi.vlog.toggleLike(post.id);
+        mutateState((current) => ({
+          ...current,
+          reacted: res.liked
+            ? [...new Set([...current.reacted, post.id])]
+            : current.reacted.filter((id) => id !== post.id),
+          posts: current.posts.map((currentPost) =>
+            currentPost.id !== post.id
+              ? currentPost
+              : {
+                  ...currentPost,
+                  likes: Math.max(0, currentPost.likes + (res.liked ? 1 : -1)),
+                  events: [...currentPost.events, { date: res.date, type: "likes" }],
+                },
+          ),
+        }));
+      } catch {
+        // Engagement errors should not disrupt reading.
+      }
     },
-    [post, update],
+    [post, mutateState],
   );
   useEffect(() => {
     if (post && !sessionStorage.getItem(`view:${post.id}`)) {
       sessionStorage.setItem(`view:${post.id}`, "1");
-      engage("views");
+      void engage("views");
     }
   }, [engage, post]);
   if (!post) {
@@ -436,22 +469,24 @@ export function Article() {
                 return;
               }
 
-              const comment = {
-                id: crypto.randomUUID(),
-                postId: post.id,
-                name: name.trim(),
-                text: text.trim(),
-                date: today(),
-                status: "Pending" as const,
-              };
-
-              update((s) => ({
-                ...s,
-                comments: [...s.comments, comment],
-              }));
-              sessionStorage.setItem("last-comment", String(Date.now()));
-              setText("");
-              setNotice("Comment submitted for moderation on this device.");
+              void (async () => {
+                try {
+                  const res = await backendApi.vlog.submitComment(
+                    post.id,
+                    name.trim(),
+                    text.trim(),
+                  );
+                  mutateState((s) => ({
+                    ...s,
+                    comments: [...s.comments, res.comment],
+                  }));
+                  sessionStorage.setItem("last-comment", String(Date.now()));
+                  setText("");
+                  setNotice("Comment submitted for moderation.");
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : "Comment could not be submitted.");
+                }
+              })();
             }}
           >
             <Field label="Name">

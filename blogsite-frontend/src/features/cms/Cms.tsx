@@ -17,6 +17,7 @@ import {
 } from "../../components/ui";
 import { pretty, today } from "../../lib/dates";
 import { Link, useNavigate, useParams } from "../../lib/navigation";
+import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
 import type { Comment, Post } from "../../types/domain";
 import { ArticleContent, Missing, videoId } from "../vlog/Public";
@@ -42,11 +43,12 @@ const defaultPost: Post = {
 };
 
 export function Cms() {
-  const { state, update } = useStore();
+  const { state, mutateState } = useStore();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [message, setMessage] = useState("");
   const [deleting, setDeleting] = useState<Post>();
+  const [busy, setBusy] = useState(false);
   const normalizedSearch = search.toLowerCase();
   const list = state.posts.filter(
     (p) =>
@@ -54,22 +56,30 @@ export function Cms() {
       `${p.title} ${p.slug} ${p.category}`.toLowerCase().includes(normalizedSearch),
   );
 
-  function change(p: Post, next: Post, action: string): void {
-    update(
-      (state) => ({
-        ...state,
-        posts: state.posts.map((currentPost) => (currentPost.id === p.id ? next : currentPost)),
-      }),
-      {
-        action,
-        entity: "Vlog post",
-        record: p.title,
-        summary: `${action} "${p.title}".`,
-        before: { status: p.status, pinned: p.pinned },
-        after: { status: next.status, pinned: next.pinned },
-      },
-    );
-    setMessage(`Post ${action.toLowerCase()}.`);
+  async function change(p: Post, next: Post, action: string): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await backendApi.vlog.updatePostStatus({
+        postId: p.id,
+        status: next.status,
+        pinned: next.pinned,
+        date: next.date,
+        auditAction: action,
+      });
+      mutateState((current) => ({
+        ...current,
+        posts: current.posts.map((currentPost) =>
+          currentPost.id === p.id ? { ...currentPost, ...res.post } : currentPost,
+        ),
+        audit: [res.auditEvent, ...current.audit],
+      }));
+      setMessage(`Post ${action.toLowerCase()}.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to update post.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -186,24 +196,27 @@ export function Cms() {
             <Button onClick={() => setDeleting(undefined)}>Cancel</Button>
             <Button
               variant="primary"
+              disabled={busy}
               onClick={() => {
-                update(
-                  (s) => ({
-                    ...s,
-                    posts: s.posts.filter((p) => p.id !== deleting.id),
-                    comments: s.comments.filter((c) => c.postId !== deleting.id),
-                    reacted: s.reacted.filter((id) => id !== deleting.id),
-                  }),
-                  {
-                    action: "Deleted",
-                    entity: "Vlog post",
-                    record: deleting.title,
-                    summary: "Deleted post and associated comments.",
-                    before: { title: deleting.title, slug: deleting.slug, status: deleting.status },
-                  },
-                );
-                setDeleting(undefined);
-                setMessage("Post deleted.");
+                void (async () => {
+                  setBusy(true);
+                  try {
+                    const res = await backendApi.vlog.deletePost(deleting.id);
+                    mutateState((s) => ({
+                      ...s,
+                      posts: s.posts.filter((p) => p.id !== res.deletedId),
+                      comments: s.comments.filter((c) => c.postId !== res.deletedId),
+                      reacted: s.reacted.filter((id) => id !== res.deletedId),
+                      audit: [res.auditEvent, ...s.audit],
+                    }));
+                    setDeleting(undefined);
+                    setMessage("Post deleted.");
+                  } catch (error) {
+                    setMessage(error instanceof Error ? error.message : "Unable to delete post.");
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
               }}
             >
               Delete post
@@ -256,7 +269,7 @@ export function Editor() {
   return saved ? <EditorForm key={id ?? "new"} saved={saved} /> : <Missing />;
 }
 function EditorForm({ saved }: { saved: Post }) {
-  const { state, update } = useStore();
+  const { state, mutateState } = useStore();
   const navigate = useNavigate();
   const [preview, setPreview] = useState(false);
   const [editedSlug, setEditedSlug] = useState(!!saved.id);
@@ -268,40 +281,45 @@ function EditorForm({ saved }: { saved: Post }) {
     setValue,
     setError,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<Editable>({ resolver: zodResolver(schema), defaultValues: saved });
   // oxlint-disable-next-line react/incompatible-library -- React Hook Form owns this subscription API.
   const v = watch();
   const renderPost = { ...saved, ...v };
-  function save(value: Editable, draft = false): void {
+  async function save(value: Editable, draft = false): Promise<void> {
     if (state.posts.some((p) => p.slug === value.slug && p.id !== saved.id)) {
       setError("slug", { message: "This slug is already used by another post." });
       return;
     }
-    const next: Post = {
-      ...saved,
-      ...value,
-      id: saved.id || crypto.randomUUID(),
-      status: draft ? "Draft" : value.status,
-      date: saved.date || (value.status === "Published" && !draft ? today() : ""),
-    };
     try {
-      update(
-        (s) => ({
-          ...s,
-          posts: saved.id ? s.posts.map((p) => (p.id === next.id ? next : p)) : [next, ...s.posts],
-        }),
-        {
-          action: saved.id ? "Updated" : "Created",
-          entity: "Vlog post",
-          record: next.title,
-          summary: `Saved "${next.title}" as ${next.status.toLowerCase()}.`,
-          before: saved.id
-            ? { title: saved.title, status: saved.status, slug: saved.slug }
-            : undefined,
-          after: { title: next.title, status: next.status, slug: next.slug },
-        },
-      );
+      const res = await backendApi.vlog.savePost({
+        id: saved.id || undefined,
+        slug: value.slug,
+        title: value.title,
+        excerpt: value.excerpt,
+        body: value.body,
+        cover: value.cover,
+        category: value.category,
+        date: saved.date || (value.status === "Published" && !draft ? today() : ""),
+        status: draft ? "Draft" : value.status,
+        pinned: value.pinned,
+        youtube: value.youtube,
+      });
+      const savedPost: Post = {
+        ...saved,
+        ...res.post,
+        views: saved.views ?? 0,
+        likes: saved.likes ?? 0,
+        plays: saved.plays ?? 0,
+        events: saved.events ?? [],
+      };
+      mutateState((s) => ({
+        ...s,
+        posts: saved.id
+          ? s.posts.map((p) => (p.id === savedPost.id ? savedPost : p))
+          : [savedPost, ...s.posts],
+        audit: [res.auditEvent, ...s.audit],
+      }));
       navigate("/dashboard/vlog");
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Post could not be saved.");
@@ -413,10 +431,13 @@ function EditorForm({ saved }: { saved: Post }) {
           </label>
           {message && <Notice>{message}</Notice>}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={loadingCover}>
+            <Button type="submit" variant="primary" disabled={loadingCover || isSubmitting}>
               Save post
             </Button>
-            <Button disabled={loadingCover} onClick={handleSubmit((v) => save(v, true))}>
+            <Button
+              disabled={loadingCover || isSubmitting}
+              onClick={handleSubmit((v) => save(v, true))}
+            >
               Save draft
             </Button>
           </div>
@@ -582,33 +603,36 @@ export function Analytics() {
   );
 }
 export function Comments() {
-  const { state, update } = useStore();
+  const { state, mutateState } = useStore();
   const [filter, setFilter] = useState("Pending");
   const [remove, setRemove] = useState<Comment>();
+  const [busy, setBusy] = useState(false);
   const list = state.comments.filter((c) => !filter || c.status === filter);
 
-  function change(comment: Comment, nextStatus?: Comment["status"]): void {
-    update(
-      (state) => ({
-        ...state,
+  async function change(comment: Comment, nextStatus?: Comment["status"]): Promise<void> {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await backendApi.vlog.moderateComment({
+        commentId: comment.id,
+        status: nextStatus,
+        delete: !nextStatus,
+      });
+      mutateState((current) => ({
+        ...current,
         comments: nextStatus
-          ? state.comments.map((currentComment) =>
+          ? current.comments.map((currentComment) =>
               currentComment.id === comment.id
                 ? { ...currentComment, status: nextStatus }
                 : currentComment,
             )
-          : state.comments.filter((currentComment) => currentComment.id !== comment.id),
-      }),
-      {
-        action: nextStatus ?? "Deleted",
-        entity: "Vlog comment",
-        record: comment.id,
-        summary: `${nextStatus ?? "Deleted"} comment from ${comment.name}.`,
-        before: comment.status,
-        after: nextStatus,
-      },
-    );
-    setRemove(undefined);
+          : current.comments.filter((currentComment) => currentComment.id !== comment.id),
+        audit: [res.auditEvent, ...current.audit],
+      }));
+      setRemove(undefined);
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
