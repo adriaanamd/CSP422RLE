@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.1";
 import { authenticateRequest } from "../_shared/auth.ts";
 import { decryptAtRest } from "../_shared/crypto.ts";
 import { handleEncryptedJson, HttpError, registerDenoServe } from "../_shared/http.ts";

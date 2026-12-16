@@ -1,6 +1,16 @@
 import http from "node:http";
+import { registerHooks } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("npm:@supabase/supabase-js")) {
+      return nextResolve("@supabase/supabase-js", context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const functionsRoot = path.resolve(__dirname, "../supabase/functions");
