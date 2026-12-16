@@ -31,6 +31,7 @@ export type Day = {
   inImage?: Evidence;
   outImage?: Evidence;
   reference?: string;
+  version?: number;
 };
 
 export type PostEvent = {
@@ -92,6 +93,7 @@ export type Invitation = {
   email: string;
   token: string;
   created: string;
+  expiresAt?: string;
   status: "Pending" | "Accepted" | "Revoked";
 };
 
