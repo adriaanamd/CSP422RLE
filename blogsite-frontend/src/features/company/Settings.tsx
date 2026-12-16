@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useState, type ChangeEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button, Field, Heading, Notice, field, panel } from "../../components/ui";
-import type { Profile } from "../../types/domain";
 import { useStore } from "../../services/store";
+import type { Profile } from "../../types/domain";
+
 const schema = z
   .object({
     company: z.string().trim().max(150),
@@ -12,7 +13,10 @@ const schema = z
       .string()
       .max(900000)
       .refine(
-        (s) => !s || /^https?:\/\//i.test(s) || /^data:image\/(?:jpeg|png|webp);base64,/.test(s),
+        (value) =>
+          !value ||
+          /^https?:\/\//i.test(value) ||
+          /^data:image\/(?:jpeg|png|webp);base64,/.test(value),
         "Enter an HTTP(S) image URL or choose an image.",
       ),
     address: z.string().max(300),
@@ -34,11 +38,19 @@ const schema = z
     weekends: z.boolean(),
     publicPlacement: z.string().trim().min(15).max(600),
   })
-  .refine((x) => !x.start || !x.end || x.end >= x.start, {
+  .refine((value) => !value.start || !value.end || value.end >= value.start, {
     path: ["end"],
     message: "End date must not precede start date.",
   });
-const groups: { title: string; fields: [keyof Profile, string, string?][] }[] = [
+
+type FieldType = "date" | "number" | "checkbox" | "textarea";
+type ProfileField = [keyof Profile, string, FieldType?];
+type FieldGroup = {
+  title: string;
+  fields: ProfileField[];
+};
+
+const groups: FieldGroup[] = [
   {
     title: "Company and placement",
     fields: [
@@ -78,94 +90,116 @@ const groups: { title: string; fields: [keyof Profile, string, string?][] }[] = 
     fields: [["publicPlacement", "Public placement description", "textarea"]],
   },
 ];
+
+const validLogoTypes = ["image/jpeg", "image/png", "image/webp"];
+
+function isValidLogo(file: File): boolean {
+  return file.size <= 650000 && validLogoTypes.includes(file.type);
+}
+
 export function Company() {
   const { state, update } = useStore();
   const [message, setMessage] = useState("");
   const [logoName, setLogoName] = useState("");
+
   const {
     register,
     handleSubmit,
     setValue,
     formState: { errors },
-  } = useForm<Profile>({ resolver: zodResolver(schema), defaultValues: state.profile });
+  } = useForm<Profile>({
+    resolver: zodResolver(schema),
+    defaultValues: state.profile,
+  });
+
+  function saveProfile(profile: Profile): void {
+    try {
+      update((currentState) => ({ ...currentState, profile }), {
+        action: "Updated",
+        entity: "Settings",
+        record: "Practicum profile",
+        summary: "Saved company and practicum settings.",
+        before: state.profile,
+        after: profile,
+      });
+      setMessage("Practicum settings saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Settings could not be saved.");
+    }
+  }
+
+  function handleLogoChange(event: ChangeEvent<HTMLInputElement>): void {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!isValidLogo(file)) {
+      setMessage("Choose a JPEG, PNG, or WebP logo up to 650 KB.");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setValue("logo", String(reader.result));
+      setLogoName(file.name);
+      setMessage("Logo selected. Save settings to persist it.");
+    };
+
+    reader.readAsDataURL(file);
+  }
+
   return (
     <>
       <Heading
         title="Company & practicum"
         description="Manage your placement profile and attendance credit policy."
       />
-      <form
-        className="grid gap-4"
-        noValidate
-        onSubmit={handleSubmit((profile) => {
-          try {
-            update((s) => ({ ...s, profile }), {
-              action: "Updated",
-              entity: "Settings",
-              record: "Practicum profile",
-              summary: "Saved company and practicum settings.",
-              before: state.profile,
-              after: profile,
-            });
-            setMessage("Practicum settings saved.");
-          } catch (err) {
-            setMessage((err as Error).message);
-          }
-        })}
-      >
-        {groups.map((g) => (
-          <section className={`${panel} p-5`} key={g.title}>
-            <h2 className="mb-4 text-lg font-bold">{g.title}</h2>
+
+      <form className="grid gap-4" noValidate onSubmit={handleSubmit(saveProfile)}>
+        {groups.map((group) => (
+          <section className={`${panel} p-5`} key={group.title}>
+            <h2 className="mb-4 text-lg font-bold">{group.title}</h2>
+
             <div className="grid gap-4 sm:grid-cols-2">
-              {g.fields.map(([k, label, type]) => (
-                <Field key={k} label={label} error={errors[k]?.message}>
+              {group.fields.map(([key, label, type]) => (
+                <Field key={key} label={label} error={errors[key]?.message}>
                   {type === "textarea" ? (
-                    <textarea rows={3} className={field} {...register(k)} />
+                    <textarea rows={3} className={field} {...register(key)} />
                   ) : type === "checkbox" ? (
-                    <input className="size-5" type="checkbox" {...register(k)} />
+                    <input className="size-5" type="checkbox" {...register(key)} />
                   ) : (
                     <input
                       className={field}
                       type={type ?? "text"}
-                      {...register(k, { valueAsNumber: type === "number" })}
+                      {...register(key, { valueAsNumber: type === "number" })}
                     />
                   )}
                 </Field>
               ))}
-              {g.title === "Company and placement" && (
+
+              {group.title === "Company and placement" && (
                 <Field label={logoName || "Or select a logo file (up to 650 KB)"}>
                   <input
                     className={field}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      if (
-                        f.size > 650000 ||
-                        !["image/jpeg", "image/png", "image/webp"].includes(f.type)
-                      ) {
-                        setMessage("Choose a JPEG, PNG, or WebP logo up to 650 KB.");
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        setValue("logo", String(reader.result));
-                        setLogoName(f.name);
-                        setMessage("Logo selected. Save settings to persist it.");
-                      };
-                      reader.readAsDataURL(f);
-                    }}
+                    onChange={handleLogoChange}
                   />
                 </Field>
               )}
             </div>
           </section>
         ))}
+
         {Object.keys(errors).length > 0 && (
           <Notice>Review the highlighted fields before saving.</Notice>
         )}
+
         {message && <Notice>{message}</Notice>}
+
         <Button className="w-fit" type="submit" variant="primary">
           Save settings
         </Button>
@@ -173,26 +207,30 @@ export function Company() {
     </>
   );
 }
+
 export function Account() {
   const { state, role, signOut, dark, toggleTheme } = useStore();
+  const displayName =
+    role === "student"
+      ? state.profile.student
+      : state.adviserAccount?.name || state.profile.adviser;
+  const roleLabel = role === "student" ? "Student / Owner" : "Practicum Adviser";
+
   return (
     <>
       <Heading title="Account" description="Profile and browser-local preferences." />
+
       <div className={`${panel} grid max-w-lg gap-4 p-5`}>
         <div>
-          <h2 className="text-lg font-bold">
-            {role === "student"
-              ? state.profile.student
-              : state.adviserAccount?.name || state.profile.adviser}
-          </h2>
-          <p className="text-muted">
-            {role === "student" ? "Student / Owner" : "Practicum Adviser"}
-          </p>
+          <h2 className="text-lg font-bold">{displayName}</h2>
+          <p className="text-muted">{roleLabel}</p>
         </div>
+
         <Notice>
           Demo sessions are stored in this browser. Do not use real credentials or confidential
           evidence.
         </Notice>
+
         <div className="flex flex-wrap gap-3">
           <Button onClick={toggleTheme}>Use {dark ? "light" : "dark"} theme</Button>
           <Button onClick={signOut}>Sign out</Button>

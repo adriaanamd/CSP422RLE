@@ -34,10 +34,11 @@ import {
   YAxis,
 } from "recharts";
 import { Badge, Brand, Button, Heading, Notice, Theme, btn, panel } from "../../components/ui";
-import { useStore } from "../../services/store";
 import { duration, pretty, today } from "../../lib/dates";
+import { useStore } from "../../services/store";
 import { AttendanceTable, ClockActions } from "../attendance/Ledger";
 import { complete, net } from "../attendance/rules";
+
 const core = [
   ["Overview", "/dashboard", LayoutDashboard],
   ["Attendance ledger", "/dashboard/ledger", CalendarDays],
@@ -56,8 +57,8 @@ const admin = [
 const account = [["Account", "/dashboard/settings/account", Settings]] as const;
 export function WorkLayout() {
   const { state, role, signOut } = useStore();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ojt-sidebar") === "true"),
-    [mobile, setMobile] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ojt-sidebar") === "true");
+  const [mobile, setMobile] = useState(false);
   const location = useLocation();
   const groups =
     role === "student"
@@ -185,10 +186,10 @@ export function Dashboard() {
   const { state, role } = useStore();
   const [message, setMessage] = useState("");
   const rows = [...state.days].sort((a, b) => b.date.localeCompare(a.date));
-  const credited = rows.reduce((n, d) => n + d.credited, 0),
-    logged = rows.reduce((n, d) => n + net(d), 0),
-    target = state.profile.hours * 60,
-    percent = Math.round((credited / target) * 1000) / 10;
+  const credited = rows.reduce((total, day) => total + day.credited, 0);
+  const logged = rows.reduce((total, day) => total + net(day), 0);
+  const target = state.profile.hours * 60;
+  const percent = Math.round((credited / target) * 1000) / 10;
   const daysComplete = rows.filter(complete).length;
   const data = [...rows]
     .reverse()
@@ -204,17 +205,26 @@ export function Dashboard() {
     const start = new Date(d.date + "T00:00Z");
     start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
     const key = start.toISOString().slice(0, 10);
-    const val = weekly.get(key) || { label: pretty(key).split(",")[0], Logged: 0, Credited: 0 };
-    val.Logged += net(d) / 60;
-    val.Credited += d.credited / 60;
-    weekly.set(key, val);
+    const value = weekly.get(key) || {
+      label: pretty(key).split(",")[0],
+      Logged: 0,
+      Credited: 0,
+    };
+
+    value.Logged += net(d) / 60;
+    value.Credited += d.credited / 60;
+    weekly.set(key, value);
   }
   const current = rows.find((d) => d.date === today());
   const metrics = [
-    ["Required hours", `${state.profile.hours}h`, ClipboardList],
-    ["Logged hours", duration(logged), Clock3],
-    ["Credited hours", duration(credited), Activity],
-    ["Remaining hours", duration(Math.max(0, target - credited)), BarChart3],
+    { label: "Required hours", value: `${state.profile.hours}h`, icon: ClipboardList },
+    { label: "Logged hours", value: duration(logged), icon: Clock3 },
+    { label: "Credited hours", value: duration(credited), icon: Activity },
+    {
+      label: "Remaining hours",
+      value: duration(Math.max(0, target - credited)),
+      icon: BarChart3,
+    },
   ];
   return (
     <>
@@ -229,17 +239,14 @@ export function Dashboard() {
         </div>
       )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {metrics.map(([label, val, Icon]) => {
-          const MetricIcon = Icon as typeof Clock3;
+        {metrics.map(({ label, value, icon: MetricIcon }) => {
           return (
-            <div key={String(label)} className={`${panel} p-3 sm:p-4`}>
+            <div key={label} className={`${panel} p-3 sm:p-4`}>
               <div className="flex items-center gap-2 text-muted">
                 <MetricIcon size={17} className="shrink-0 text-accent" />
-                {String(label)}
+                {label}
               </div>
-              <p className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">
-                {String(val)}
-              </p>
+              <p className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">{value}</p>
             </div>
           );
         })}
