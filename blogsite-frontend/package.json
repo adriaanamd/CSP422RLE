@@ -11,7 +11,8 @@
     "format:check": "oxfmt --check src tests vite.config.ts playwright.config.ts",
     "lint": "oxlint -c .oxlintrc.json --react-plugin --jsx-a11y-plugin --import-plugin --deny-warnings src tests vite.config.ts playwright.config.ts",
     "test": "playwright test --config playwright.config.ts",
-    "test:chromium": "playwright test --config playwright.config.ts --project=chromium"
+    "test:chromium": "playwright test --config playwright.config.ts --project=chromium",
+    "playwright:install": "playwright install"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.21",

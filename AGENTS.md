@@ -17,15 +17,15 @@ This repository contains a TanStack Start frontend and a reserved backend bounda
 ## Commands
 
 ```sh
-pnpm install:frontend
-pnpm dev
-pnpm build
-pnpm lint
-pnpm format
-pnpm test:chromium
+npm install
+npm run dev
+npm run build
+npm run lint
+npm run format
+npm run test:chromium
 ```
 
-The development server uses port `8443` by default. Install Playwright browsers with `pnpm playwright:install`. Playwright can manage its own server through `pnpm test`.
+The development server uses port `8443` by default. Install Playwright browsers with `npm run playwright:install`. Playwright can manage its own server through `npm test`.
 
 ## Styling and UI fidelity
 

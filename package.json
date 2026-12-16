@@ -4,15 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "install:frontend": "pnpm --dir blogsite-frontend install",
-    "dev": "pnpm --dir blogsite-frontend dev",
-    "build": "pnpm --dir blogsite-frontend build",
-    "preview": "pnpm --dir blogsite-frontend preview",
-    "format": "pnpm --dir blogsite-frontend format",
-    "format:check": "pnpm --dir blogsite-frontend format:check",
-    "lint": "pnpm --dir blogsite-frontend lint",
-    "test": "pnpm --dir blogsite-frontend test",
-    "test:chromium": "pnpm --dir blogsite-frontend test:chromium",
-    "playwright:install": "pnpm --dir blogsite-frontend exec playwright install"
+    "postinstall": "node scripts/install-frontend.mjs",
+    "install:frontend": "node scripts/install-frontend.mjs",
+    "dev": "npm --prefix blogsite-frontend run dev --",
+    "build": "npm --prefix blogsite-frontend run build --",
+    "preview": "npm --prefix blogsite-frontend run preview --",
+    "format": "npm --prefix blogsite-frontend run format --",
+    "format:check": "npm --prefix blogsite-frontend run format:check --",
+    "lint": "npm --prefix blogsite-frontend run lint --",
+    "test": "npm --prefix blogsite-frontend run test --",
+    "test:chromium": "npm --prefix blogsite-frontend run test:chromium --",
+    "playwright:install": "npm --prefix blogsite-frontend run playwright:install --"
   }
 }

@@ -5,13 +5,13 @@ A frontend-only Practicum II attendance workspace, adviser monitoring portal, an
 ## Run locally
 
 ```sh
-pnpm install:frontend
-pnpm dev
-pnpm lint
-pnpm build
+npm install
+npm run dev
+npm run lint
+npm run build
 ```
 
-The root `package.json` only delegates workspace commands. Frontend dependencies and `node_modules` belong to `blogsite-frontend/`.
+The root `package.json` only delegates workspace commands. Frontend dependencies and `node_modules` belong to `blogsite-frontend/`. The equivalent pnpm setup is `pnpm install:frontend`.
 
 Open `/login` and select **Student demo** or **Adviser demo** to autofill credentials. The student can record time, reconcile credit against external references, manage reports and settings, and publish articles. The adviser can inspect attendance and export reports without editing records.
 
@@ -36,8 +36,8 @@ The application currently uses local mock data and browser storage. Supabase is 
 ## Playwright
 
 ```sh
-pnpm playwright:install
-pnpm test
+npm run playwright:install
+npm test
 ```
 
 The test runner produces an HTML report and retains traces and screenshots on failure. Use `pnpm test:chromium` for the installed Chromium project.
