@@ -9,6 +9,19 @@ const BASE_CORS_HEADERS = {
   Vary: "Origin",
 } as const;
 
+function matchesOriginPattern(origin: string, pattern: string): boolean {
+  if (pattern === "*" || pattern === origin) {
+    return true;
+  }
+  if (!pattern.includes("*")) {
+    return false;
+  }
+  const escaped = pattern
+    .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, "[a-zA-Z0-9-]+");
+  return new RegExp(`^${escaped}$`).test(origin);
+}
+
 export function resolveCorsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin");
   let allowedOrigins: string[] = [];
@@ -20,7 +33,7 @@ export function resolveCorsHeaders(req: Request): Record<string, string> {
   }
 
   const allowOrigin =
-    origin && (allowedOrigins.includes("*") || allowedOrigins.includes(origin))
+    origin && allowedOrigins.some((pattern) => matchesOriginPattern(origin, pattern))
       ? origin
       : allowedOrigins[0] ?? "http://localhost:8443";
 

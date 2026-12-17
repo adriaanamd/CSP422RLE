@@ -16,6 +16,6 @@ Strict Supabase Edge Functions backend implementing the OJT Journey PRD v1.2.
    - `DATA_ENCRYPTION_KEY` (32-byte base64url or 64-char hex)
    - `TRANSPORT_SEAL_KEY` (32-byte base64url or 64-char hex)
    - `BLIND_INDEX_KEY` (32-byte base64url or 64-char hex)
-   - `ALLOWED_ORIGINS` (comma-separated origins)
-4. Deploy Edge Functions: `supabase functions deploy`
+   - `ALLOWED_ORIGINS` (comma-separated origins, e.g. `https://your-app.vercel.app,https://your-app-*.vercel.app`)
+4. Deploy Edge Functions: `supabase functions deploy --import-map supabase/functions/deno.json`
 5. Seed owner account: `npm run seed` (reads `SEED_OWNER_EMAIL` and `SEED_OWNER_PASSWORD` from `.env`).

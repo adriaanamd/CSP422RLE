@@ -3,17 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "blogsite-frontend",
+    "blogsite-backend"
+  ],
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "postinstall": "node scripts/install-frontend.mjs",
-    "install:frontend": "node scripts/install-frontend.mjs",
-    "dev": "npm --prefix blogsite-frontend run dev --",
-    "build": "npm --prefix blogsite-frontend run build --",
-    "preview": "npm --prefix blogsite-frontend run preview --",
-    "format": "npm --prefix blogsite-frontend run format --",
-    "format:check": "npm --prefix blogsite-frontend run format:check --",
-    "lint": "npm --prefix blogsite-frontend run lint --",
-    "test": "npm --prefix blogsite-frontend run test --",
-    "test:chromium": "npm --prefix blogsite-frontend run test:chromium --",
-    "playwright:install": "npm --prefix blogsite-frontend run playwright:install --"
+    "dev": "npm run dev --workspace=ojt-journey-frontend --",
+    "build": "npm run build --workspace=ojt-journey-frontend --",
+    "preview": "npm run preview --workspace=ojt-journey-frontend --",
+    "format": "npm run format --workspace=ojt-journey-frontend --",
+    "format:check": "npm run format:check --workspace=ojt-journey-frontend --",
+    "lint": "npm run lint --workspace=ojt-journey-frontend --",
+    "test": "npm run test --workspace=ojt-journey-frontend --",
+    "test:chromium": "npm run test:chromium --workspace=ojt-journey-frontend --",
+    "playwright:install": "npm run playwright:install --workspace=ojt-journey-frontend --"
   }
 }
