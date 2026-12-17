@@ -15,12 +15,15 @@ import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as PublicRegisterRouteImport } from './routes/_public/register'
+import { Route as PublicVlogRouteRouteImport } from './routes/_public/vlog/route'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardOwnerRouteRouteImport } from './routes/dashboard/_owner/route'
+import { Route as DashboardLedgerRouteRouteImport } from './routes/dashboard/ledger/route'
 import { Route as DashboardReportsRouteImport } from './routes/dashboard/reports'
 import { Route as PublicVlogIndexRouteImport } from './routes/_public/vlog/index'
 import { Route as PublicVlogSlugRouteImport } from './routes/_public/vlog/$slug'
 import { Route as DashboardOwnerAuditRouteImport } from './routes/dashboard/_owner/audit'
+import { Route as DashboardOwnerVlogRouteRouteImport } from './routes/dashboard/_owner/vlog/route'
 import { Route as DashboardLedgerIndexRouteImport } from './routes/dashboard/ledger/index'
 import { Route as DashboardLedgerIdRouteImport } from './routes/dashboard/ledger/$id'
 import { Route as DashboardSettingsAccountRouteImport } from './routes/dashboard/settings/account'
@@ -62,6 +65,11 @@ const PublicRegisterRoute = PublicRegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => PublicRouteRoute,
 } as any)
+const PublicVlogRouteRoute = PublicVlogRouteRouteImport.update({
+  id: '/vlog',
+  path: '/vlog',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -71,35 +79,45 @@ const DashboardOwnerRouteRoute = DashboardOwnerRouteRouteImport.update({
   id: '/_owner',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardLedgerRouteRoute = DashboardLedgerRouteRouteImport.update({
+  id: '/ledger',
+  path: '/ledger',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardReportsRoute = DashboardReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
 const PublicVlogIndexRoute = PublicVlogIndexRouteImport.update({
-  id: '/vlog/',
-  path: '/vlog/',
-  getParentRoute: () => PublicRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicVlogRouteRoute,
 } as any)
 const PublicVlogSlugRoute = PublicVlogSlugRouteImport.update({
-  id: '/vlog/$slug',
-  path: '/vlog/$slug',
-  getParentRoute: () => PublicRouteRoute,
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => PublicVlogRouteRoute,
 } as any)
 const DashboardOwnerAuditRoute = DashboardOwnerAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
   getParentRoute: () => DashboardOwnerRouteRoute,
 } as any)
+const DashboardOwnerVlogRouteRoute = DashboardOwnerVlogRouteRouteImport.update({
+  id: '/vlog',
+  path: '/vlog',
+  getParentRoute: () => DashboardOwnerRouteRoute,
+} as any)
 const DashboardLedgerIndexRoute = DashboardLedgerIndexRouteImport.update({
-  id: '/ledger/',
-  path: '/ledger/',
-  getParentRoute: () => DashboardRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardLedgerRouteRoute,
 } as any)
 const DashboardLedgerIdRoute = DashboardLedgerIdRouteImport.update({
-  id: '/ledger/$id',
-  path: '/ledger/$id',
-  getParentRoute: () => DashboardRouteRoute,
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => DashboardLedgerRouteRoute,
 } as any)
 const DashboardSettingsAccountRoute =
   DashboardSettingsAccountRouteImport.update({
@@ -120,48 +138,51 @@ const DashboardOwnerSettingsCompanyRoute =
     getParentRoute: () => DashboardOwnerRouteRoute,
   } as any)
 const DashboardOwnerVlogIndexRoute = DashboardOwnerVlogIndexRouteImport.update({
-  id: '/vlog/',
-  path: '/vlog/',
-  getParentRoute: () => DashboardOwnerRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardOwnerVlogRouteRoute,
 } as any)
 const DashboardOwnerVlogAnalyticsRoute =
   DashboardOwnerVlogAnalyticsRouteImport.update({
-    id: '/vlog/analytics',
-    path: '/vlog/analytics',
-    getParentRoute: () => DashboardOwnerRouteRoute,
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => DashboardOwnerVlogRouteRoute,
   } as any)
 const DashboardOwnerVlogCommentsRoute =
   DashboardOwnerVlogCommentsRouteImport.update({
-    id: '/vlog/comments',
-    path: '/vlog/comments',
-    getParentRoute: () => DashboardOwnerRouteRoute,
+    id: '/comments',
+    path: '/comments',
+    getParentRoute: () => DashboardOwnerVlogRouteRoute,
   } as any)
 const DashboardOwnerVlogNewRoute = DashboardOwnerVlogNewRouteImport.update({
-  id: '/vlog/new',
-  path: '/vlog/new',
-  getParentRoute: () => DashboardOwnerRouteRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => DashboardOwnerVlogRouteRoute,
 } as any)
 const DashboardOwnerVlogIdAnalyticsRoute =
   DashboardOwnerVlogIdAnalyticsRouteImport.update({
-    id: '/vlog/$id/analytics',
-    path: '/vlog/$id/analytics',
-    getParentRoute: () => DashboardOwnerRouteRoute,
+    id: '/$id/analytics',
+    path: '/$id/analytics',
+    getParentRoute: () => DashboardOwnerVlogRouteRoute,
   } as any)
 const DashboardOwnerVlogIdEditRoute =
   DashboardOwnerVlogIdEditRouteImport.update({
-    id: '/vlog/$id/edit',
-    path: '/vlog/$id/edit',
-    getParentRoute: () => DashboardOwnerRouteRoute,
+    id: '/$id/edit',
+    path: '/$id/edit',
+    getParentRoute: () => DashboardOwnerVlogRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/vlog': typeof PublicVlogRouteRouteWithChildren
+  '/dashboard/ledger': typeof DashboardLedgerRouteRouteWithChildren
   '/about': typeof PublicAboutRoute
   '/login': typeof PublicLoginRoute
   '/register': typeof PublicRegisterRoute
   '/dashboard/reports': typeof DashboardReportsRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/vlog': typeof DashboardOwnerVlogRouteRouteWithChildren
   '/vlog/$slug': typeof PublicVlogSlugRoute
   '/dashboard/audit': typeof DashboardOwnerAuditRoute
   '/dashboard/ledger/$id': typeof DashboardLedgerIdRoute
@@ -203,13 +224,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_public': typeof PublicRouteRouteWithChildren
   '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/_public/vlog': typeof PublicVlogRouteRouteWithChildren
   '/dashboard/_owner': typeof DashboardOwnerRouteRouteWithChildren
+  '/dashboard/ledger': typeof DashboardLedgerRouteRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
   '/_public/login': typeof PublicLoginRoute
   '/_public/register': typeof PublicRegisterRoute
   '/dashboard/reports': typeof DashboardReportsRoute
   '/_public/': typeof PublicIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/_owner/vlog': typeof DashboardOwnerVlogRouteRouteWithChildren
   '/_public/vlog/$slug': typeof PublicVlogSlugRoute
   '/dashboard/_owner/audit': typeof DashboardOwnerAuditRoute
   '/dashboard/ledger/$id': typeof DashboardLedgerIdRoute
@@ -230,11 +254,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/vlog'
+    | '/dashboard/ledger'
     | '/about'
     | '/login'
     | '/register'
     | '/dashboard/reports'
     | '/dashboard/'
+    | '/dashboard/vlog'
     | '/vlog/$slug'
     | '/dashboard/audit'
     | '/dashboard/ledger/$id'
@@ -275,13 +302,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_public'
     | '/dashboard'
+    | '/_public/vlog'
     | '/dashboard/_owner'
+    | '/dashboard/ledger'
     | '/_public/about'
     | '/_public/login'
     | '/_public/register'
     | '/dashboard/reports'
     | '/_public/'
     | '/dashboard/'
+    | '/dashboard/_owner/vlog'
     | '/_public/vlog/$slug'
     | '/dashboard/_owner/audit'
     | '/dashboard/ledger/$id'
@@ -347,6 +377,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicRegisterRouteImport
       parentRoute: typeof PublicRouteRoute
     }
+    '/_public/vlog': {
+      id: '/_public/vlog'
+      path: '/vlog'
+      fullPath: '/vlog'
+      preLoaderRoute: typeof PublicVlogRouteRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
     '/dashboard/': {
       id: '/dashboard/'
       path: '/'
@@ -361,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardOwnerRouteRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/ledger': {
+      id: '/dashboard/ledger'
+      path: '/ledger'
+      fullPath: '/dashboard/ledger'
+      preLoaderRoute: typeof DashboardLedgerRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/reports': {
       id: '/dashboard/reports'
       path: '/reports'
@@ -370,17 +414,17 @@ declare module '@tanstack/react-router' {
     }
     '/_public/vlog/': {
       id: '/_public/vlog/'
-      path: '/vlog'
+      path: '/'
       fullPath: '/vlog/'
       preLoaderRoute: typeof PublicVlogIndexRouteImport
-      parentRoute: typeof PublicRouteRoute
+      parentRoute: typeof PublicVlogRouteRoute
     }
     '/_public/vlog/$slug': {
       id: '/_public/vlog/$slug'
-      path: '/vlog/$slug'
+      path: '/$slug'
       fullPath: '/vlog/$slug'
       preLoaderRoute: typeof PublicVlogSlugRouteImport
-      parentRoute: typeof PublicRouteRoute
+      parentRoute: typeof PublicVlogRouteRoute
     }
     '/dashboard/_owner/audit': {
       id: '/dashboard/_owner/audit'
@@ -389,19 +433,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardOwnerAuditRouteImport
       parentRoute: typeof DashboardOwnerRouteRoute
     }
+    '/dashboard/_owner/vlog': {
+      id: '/dashboard/_owner/vlog'
+      path: '/vlog'
+      fullPath: '/dashboard/vlog'
+      preLoaderRoute: typeof DashboardOwnerVlogRouteRouteImport
+      parentRoute: typeof DashboardOwnerRouteRoute
+    }
     '/dashboard/ledger/': {
       id: '/dashboard/ledger/'
-      path: '/ledger'
+      path: '/'
       fullPath: '/dashboard/ledger/'
       preLoaderRoute: typeof DashboardLedgerIndexRouteImport
-      parentRoute: typeof DashboardRouteRoute
+      parentRoute: typeof DashboardLedgerRouteRoute
     }
     '/dashboard/ledger/$id': {
       id: '/dashboard/ledger/$id'
-      path: '/ledger/$id'
+      path: '/$id'
       fullPath: '/dashboard/ledger/$id'
       preLoaderRoute: typeof DashboardLedgerIdRouteImport
-      parentRoute: typeof DashboardRouteRoute
+      parentRoute: typeof DashboardLedgerRouteRoute
     }
     '/dashboard/settings/account': {
       id: '/dashboard/settings/account'
@@ -426,75 +477,84 @@ declare module '@tanstack/react-router' {
     }
     '/dashboard/_owner/vlog/': {
       id: '/dashboard/_owner/vlog/'
-      path: '/vlog'
+      path: '/'
       fullPath: '/dashboard/vlog/'
       preLoaderRoute: typeof DashboardOwnerVlogIndexRouteImport
-      parentRoute: typeof DashboardOwnerRouteRoute
+      parentRoute: typeof DashboardOwnerVlogRouteRoute
     }
     '/dashboard/_owner/vlog/analytics': {
       id: '/dashboard/_owner/vlog/analytics'
-      path: '/vlog/analytics'
+      path: '/analytics'
       fullPath: '/dashboard/vlog/analytics'
       preLoaderRoute: typeof DashboardOwnerVlogAnalyticsRouteImport
-      parentRoute: typeof DashboardOwnerRouteRoute
+      parentRoute: typeof DashboardOwnerVlogRouteRoute
     }
     '/dashboard/_owner/vlog/comments': {
       id: '/dashboard/_owner/vlog/comments'
-      path: '/vlog/comments'
+      path: '/comments'
       fullPath: '/dashboard/vlog/comments'
       preLoaderRoute: typeof DashboardOwnerVlogCommentsRouteImport
-      parentRoute: typeof DashboardOwnerRouteRoute
+      parentRoute: typeof DashboardOwnerVlogRouteRoute
     }
     '/dashboard/_owner/vlog/new': {
       id: '/dashboard/_owner/vlog/new'
-      path: '/vlog/new'
+      path: '/new'
       fullPath: '/dashboard/vlog/new'
       preLoaderRoute: typeof DashboardOwnerVlogNewRouteImport
-      parentRoute: typeof DashboardOwnerRouteRoute
+      parentRoute: typeof DashboardOwnerVlogRouteRoute
     }
     '/dashboard/_owner/vlog/$id/analytics': {
       id: '/dashboard/_owner/vlog/$id/analytics'
-      path: '/vlog/$id/analytics'
+      path: '/$id/analytics'
       fullPath: '/dashboard/vlog/$id/analytics'
       preLoaderRoute: typeof DashboardOwnerVlogIdAnalyticsRouteImport
-      parentRoute: typeof DashboardOwnerRouteRoute
+      parentRoute: typeof DashboardOwnerVlogRouteRoute
     }
     '/dashboard/_owner/vlog/$id/edit': {
       id: '/dashboard/_owner/vlog/$id/edit'
-      path: '/vlog/$id/edit'
+      path: '/$id/edit'
       fullPath: '/dashboard/vlog/$id/edit'
       preLoaderRoute: typeof DashboardOwnerVlogIdEditRouteImport
-      parentRoute: typeof DashboardOwnerRouteRoute
+      parentRoute: typeof DashboardOwnerVlogRouteRoute
     }
   }
 }
 
-interface PublicRouteRouteChildren {
-  PublicAboutRoute: typeof PublicAboutRoute
-  PublicLoginRoute: typeof PublicLoginRoute
-  PublicRegisterRoute: typeof PublicRegisterRoute
-  PublicIndexRoute: typeof PublicIndexRoute
+interface PublicVlogRouteRouteChildren {
   PublicVlogSlugRoute: typeof PublicVlogSlugRoute
   PublicVlogIndexRoute: typeof PublicVlogIndexRoute
 }
 
+const PublicVlogRouteRouteChildren: PublicVlogRouteRouteChildren = {
+  PublicVlogSlugRoute: PublicVlogSlugRoute,
+  PublicVlogIndexRoute: PublicVlogIndexRoute,
+}
+
+const PublicVlogRouteRouteWithChildren = PublicVlogRouteRoute._addFileChildren(
+  PublicVlogRouteRouteChildren,
+)
+
+interface PublicRouteRouteChildren {
+  PublicVlogRouteRoute: typeof PublicVlogRouteRouteWithChildren
+  PublicAboutRoute: typeof PublicAboutRoute
+  PublicLoginRoute: typeof PublicLoginRoute
+  PublicRegisterRoute: typeof PublicRegisterRoute
+  PublicIndexRoute: typeof PublicIndexRoute
+}
+
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
+  PublicVlogRouteRoute: PublicVlogRouteRouteWithChildren,
   PublicAboutRoute: PublicAboutRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicRegisterRoute: PublicRegisterRoute,
   PublicIndexRoute: PublicIndexRoute,
-  PublicVlogSlugRoute: PublicVlogSlugRoute,
-  PublicVlogIndexRoute: PublicVlogIndexRoute,
 }
 
 const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
   PublicRouteRouteChildren,
 )
 
-interface DashboardOwnerRouteRouteChildren {
-  DashboardOwnerAuditRoute: typeof DashboardOwnerAuditRoute
-  DashboardOwnerSettingsAdviserRoute: typeof DashboardOwnerSettingsAdviserRoute
-  DashboardOwnerSettingsCompanyRoute: typeof DashboardOwnerSettingsCompanyRoute
+interface DashboardOwnerVlogRouteRouteChildren {
   DashboardOwnerVlogAnalyticsRoute: typeof DashboardOwnerVlogAnalyticsRoute
   DashboardOwnerVlogCommentsRoute: typeof DashboardOwnerVlogCommentsRoute
   DashboardOwnerVlogNewRoute: typeof DashboardOwnerVlogNewRoute
@@ -503,37 +563,65 @@ interface DashboardOwnerRouteRouteChildren {
   DashboardOwnerVlogIdEditRoute: typeof DashboardOwnerVlogIdEditRoute
 }
 
+const DashboardOwnerVlogRouteRouteChildren: DashboardOwnerVlogRouteRouteChildren =
+  {
+    DashboardOwnerVlogAnalyticsRoute: DashboardOwnerVlogAnalyticsRoute,
+    DashboardOwnerVlogCommentsRoute: DashboardOwnerVlogCommentsRoute,
+    DashboardOwnerVlogNewRoute: DashboardOwnerVlogNewRoute,
+    DashboardOwnerVlogIndexRoute: DashboardOwnerVlogIndexRoute,
+    DashboardOwnerVlogIdAnalyticsRoute: DashboardOwnerVlogIdAnalyticsRoute,
+    DashboardOwnerVlogIdEditRoute: DashboardOwnerVlogIdEditRoute,
+  }
+
+const DashboardOwnerVlogRouteRouteWithChildren =
+  DashboardOwnerVlogRouteRoute._addFileChildren(
+    DashboardOwnerVlogRouteRouteChildren,
+  )
+
+interface DashboardOwnerRouteRouteChildren {
+  DashboardOwnerVlogRouteRoute: typeof DashboardOwnerVlogRouteRouteWithChildren
+  DashboardOwnerAuditRoute: typeof DashboardOwnerAuditRoute
+  DashboardOwnerSettingsAdviserRoute: typeof DashboardOwnerSettingsAdviserRoute
+  DashboardOwnerSettingsCompanyRoute: typeof DashboardOwnerSettingsCompanyRoute
+}
+
 const DashboardOwnerRouteRouteChildren: DashboardOwnerRouteRouteChildren = {
+  DashboardOwnerVlogRouteRoute: DashboardOwnerVlogRouteRouteWithChildren,
   DashboardOwnerAuditRoute: DashboardOwnerAuditRoute,
   DashboardOwnerSettingsAdviserRoute: DashboardOwnerSettingsAdviserRoute,
   DashboardOwnerSettingsCompanyRoute: DashboardOwnerSettingsCompanyRoute,
-  DashboardOwnerVlogAnalyticsRoute: DashboardOwnerVlogAnalyticsRoute,
-  DashboardOwnerVlogCommentsRoute: DashboardOwnerVlogCommentsRoute,
-  DashboardOwnerVlogNewRoute: DashboardOwnerVlogNewRoute,
-  DashboardOwnerVlogIndexRoute: DashboardOwnerVlogIndexRoute,
-  DashboardOwnerVlogIdAnalyticsRoute: DashboardOwnerVlogIdAnalyticsRoute,
-  DashboardOwnerVlogIdEditRoute: DashboardOwnerVlogIdEditRoute,
 }
 
 const DashboardOwnerRouteRouteWithChildren =
   DashboardOwnerRouteRoute._addFileChildren(DashboardOwnerRouteRouteChildren)
 
+interface DashboardLedgerRouteRouteChildren {
+  DashboardLedgerIdRoute: typeof DashboardLedgerIdRoute
+  DashboardLedgerIndexRoute: typeof DashboardLedgerIndexRoute
+}
+
+const DashboardLedgerRouteRouteChildren: DashboardLedgerRouteRouteChildren = {
+  DashboardLedgerIdRoute: DashboardLedgerIdRoute,
+  DashboardLedgerIndexRoute: DashboardLedgerIndexRoute,
+}
+
+const DashboardLedgerRouteRouteWithChildren =
+  DashboardLedgerRouteRoute._addFileChildren(DashboardLedgerRouteRouteChildren)
+
 interface DashboardRouteRouteChildren {
   DashboardOwnerRouteRoute: typeof DashboardOwnerRouteRouteWithChildren
+  DashboardLedgerRouteRoute: typeof DashboardLedgerRouteRouteWithChildren
   DashboardReportsRoute: typeof DashboardReportsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
-  DashboardLedgerIdRoute: typeof DashboardLedgerIdRoute
   DashboardSettingsAccountRoute: typeof DashboardSettingsAccountRoute
-  DashboardLedgerIndexRoute: typeof DashboardLedgerIndexRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardOwnerRouteRoute: DashboardOwnerRouteRouteWithChildren,
+  DashboardLedgerRouteRoute: DashboardLedgerRouteRouteWithChildren,
   DashboardReportsRoute: DashboardReportsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
-  DashboardLedgerIdRoute: DashboardLedgerIdRoute,
   DashboardSettingsAccountRoute: DashboardSettingsAccountRoute,
-  DashboardLedgerIndexRoute: DashboardLedgerIndexRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
