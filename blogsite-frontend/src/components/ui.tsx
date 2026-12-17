@@ -95,7 +95,7 @@ export function Brand() {
       className="inline-flex min-h-11 items-center gap-2.5 text-lg font-extrabold tracking-tight"
     >
       <img src="/ojt-journey-mark.svg" alt="" className="size-9" />
-      OJT Journey
+      CSP422RLE - CS Praacticum 2 RLE
     </Link>
   );
 }

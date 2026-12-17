@@ -1,4 +1,4 @@
-# OJT Journey — Backend (`blogsite-backend`)
+# CSP422RLE - CS Praacticum 2 LAB/RLE — Backend (`blogsite-backend`)
 
 Strict Supabase Edge Functions backend implementing the OJT Journey PRD v1.2.
 
