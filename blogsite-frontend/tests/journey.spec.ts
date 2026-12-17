@@ -107,6 +107,8 @@ test("protected pages and adviser read-only controls", async ({ page }) => {
 test("settings validation, persistence, A4 and long PDF and CSV exports", async ({ page }) => {
   await login(page);
   await page.goto("/dashboard/settings/company");
+  await expect(page.getByLabel("Student name")).toHaveCount(0);
+  await expect(page.getByLabel("Practicum adviser")).toHaveCount(0);
   await page.getByLabel("Required training hours").fill("0");
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Review the highlighted fields before saving.")).toBeVisible();
@@ -116,6 +118,16 @@ test("settings validation, persistence, A4 and long PDF and CSV exports", async 
   await expect(page.getByText("Practicum settings saved.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Company name")).toHaveValue("Example Training Studio");
+
+  await page.goto("/dashboard/settings/account");
+  await page.getByLabel("Student ID").fill("2022-00123");
+  await page.getByLabel("Section").fill("CS-4A");
+  await page.getByRole("button", { name: "Save student profile" }).click();
+  await expect(page.getByText("Student profile saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Student ID")).toHaveValue("2022-00123");
+  await expect(page.getByLabel("Section")).toHaveValue("CS-4A");
+
   await page.goto("/dashboard/reports");
   await expect(page.getByText("Example Training Studio")).toBeVisible();
   for (const size of ["a4", "long"]) {
@@ -190,9 +202,18 @@ test("clock workflow requires evidence, compresses it and requires noon choice",
 test("invitation is email-bound, single use and grants monitoring only", async ({ page }) => {
   await login(page);
   await page.goto("/dashboard/settings/adviser");
+  await page.getByLabel("Practicum adviser").fill("Prof. Kenneth Bautista");
   await page.getByLabel("Adviser email").fill("teacher@example.test");
   await page.getByRole("button", { name: "Generate invitation" }).click();
   const href = await page.getByLabel("Invitation link").inputValue();
+  const [emailDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download email HTML" }).click(),
+  ]);
+  const emailHtml = (await readFile((await emailDownload.path())!)).toString();
+  expect(emailHtml).toContain("Prof. Kenneth Bautista");
+  expect(emailHtml).toContain("teacher@example.test");
+  expect(emailHtml).toContain(href);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto(href);
