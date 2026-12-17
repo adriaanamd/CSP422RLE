@@ -9,35 +9,35 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as PublicRouteImport } from './routes/_public'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as PublicIndexRouteImport } from './routes/_public.index'
-import { Route as PublicAboutRouteImport } from './routes/_public.about'
-import { Route as PublicLoginRouteImport } from './routes/_public.login'
-import { Route as PublicRegisterRouteImport } from './routes/_public.register'
-import { Route as PublicVlogRouteImport } from './routes/_public.vlog'
-import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
-import { Route as DashboardOwnerRouteImport } from './routes/dashboard._owner'
-import { Route as DashboardLedgerRouteImport } from './routes/dashboard.ledger'
-import { Route as DashboardReportsRouteImport } from './routes/dashboard.reports'
-import { Route as PublicVlogSlugRouteImport } from './routes/_public.vlog_.$slug'
-import { Route as DashboardOwnerAuditRouteImport } from './routes/dashboard._owner.audit'
-import { Route as DashboardOwnerVlogRouteImport } from './routes/dashboard._owner.vlog'
-import { Route as DashboardLedgerIdRouteImport } from './routes/dashboard.ledger_.$id'
-import { Route as DashboardSettingsAccountRouteImport } from './routes/dashboard.settings.account'
-import { Route as DashboardOwnerSettingsAdviserRouteImport } from './routes/dashboard._owner.settings.adviser'
-import { Route as DashboardOwnerSettingsCompanyRouteImport } from './routes/dashboard._owner.settings.company'
-import { Route as DashboardOwnerVlogAnalyticsRouteImport } from './routes/dashboard._owner.vlog_.analytics'
-import { Route as DashboardOwnerVlogCommentsRouteImport } from './routes/dashboard._owner.vlog_.comments'
-import { Route as DashboardOwnerVlogNewRouteImport } from './routes/dashboard._owner.vlog_.new'
-import { Route as DashboardOwnerVlogIdAnalyticsRouteImport } from './routes/dashboard._owner.vlog_.$id.analytics'
-import { Route as DashboardOwnerVlogIdEditRouteImport } from './routes/dashboard._owner.vlog_.$id.edit'
+import { Route as PublicRouteRouteImport } from './routes/_public/route'
+import { Route as DashboardRouteRouteImport } from './routes/dashboard/route'
+import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicAboutRouteImport } from './routes/_public/about'
+import { Route as PublicLoginRouteImport } from './routes/_public/login'
+import { Route as PublicRegisterRouteImport } from './routes/_public/register'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DashboardOwnerRouteRouteImport } from './routes/dashboard/_owner/route'
+import { Route as DashboardReportsRouteImport } from './routes/dashboard/reports'
+import { Route as PublicVlogIndexRouteImport } from './routes/_public/vlog/index'
+import { Route as PublicVlogSlugRouteImport } from './routes/_public/vlog/$slug'
+import { Route as DashboardOwnerAuditRouteImport } from './routes/dashboard/_owner/audit'
+import { Route as DashboardLedgerIndexRouteImport } from './routes/dashboard/ledger/index'
+import { Route as DashboardLedgerIdRouteImport } from './routes/dashboard/ledger/$id'
+import { Route as DashboardSettingsAccountRouteImport } from './routes/dashboard/settings/account'
+import { Route as DashboardOwnerSettingsAdviserRouteImport } from './routes/dashboard/_owner/settings/adviser'
+import { Route as DashboardOwnerSettingsCompanyRouteImport } from './routes/dashboard/_owner/settings/company'
+import { Route as DashboardOwnerVlogIndexRouteImport } from './routes/dashboard/_owner/vlog/index'
+import { Route as DashboardOwnerVlogAnalyticsRouteImport } from './routes/dashboard/_owner/vlog/analytics'
+import { Route as DashboardOwnerVlogCommentsRouteImport } from './routes/dashboard/_owner/vlog/comments'
+import { Route as DashboardOwnerVlogNewRouteImport } from './routes/dashboard/_owner/vlog/new'
+import { Route as DashboardOwnerVlogIdAnalyticsRouteImport } from './routes/dashboard/_owner/vlog/$id/analytics'
+import { Route as DashboardOwnerVlogIdEditRouteImport } from './routes/dashboard/_owner/vlog/$id/edit'
 
-const PublicRoute = PublicRouteImport.update({
+const PublicRouteRoute = PublicRouteRouteImport.update({
   id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
+const DashboardRouteRoute = DashboardRouteRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
@@ -45,185 +45,185 @@ const DashboardRoute = DashboardRouteImport.update({
 const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => PublicRoute,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicAboutRoute = PublicAboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => PublicRoute,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicLoginRoute = PublicLoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => PublicRoute,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicRegisterRoute = PublicRegisterRouteImport.update({
   id: '/register',
   path: '/register',
-  getParentRoute: () => PublicRoute,
-} as any)
-const PublicVlogRoute = PublicVlogRouteImport.update({
-  id: '/vlog',
-  path: '/vlog',
-  getParentRoute: () => PublicRoute,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => DashboardRouteRoute,
 } as any)
-const DashboardOwnerRoute = DashboardOwnerRouteImport.update({
+const DashboardOwnerRouteRoute = DashboardOwnerRouteRouteImport.update({
   id: '/_owner',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardLedgerRoute = DashboardLedgerRouteImport.update({
-  id: '/ledger',
-  path: '/ledger',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardReportsRoute = DashboardReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const PublicVlogIndexRoute = PublicVlogIndexRouteImport.update({
+  id: '/vlog/',
+  path: '/vlog/',
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicVlogSlugRoute = PublicVlogSlugRouteImport.update({
-  id: '/vlog_/$slug',
+  id: '/vlog/$slug',
   path: '/vlog/$slug',
-  getParentRoute: () => PublicRoute,
+  getParentRoute: () => PublicRouteRoute,
 } as any)
 const DashboardOwnerAuditRoute = DashboardOwnerAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
-  getParentRoute: () => DashboardOwnerRoute,
+  getParentRoute: () => DashboardOwnerRouteRoute,
 } as any)
-const DashboardOwnerVlogRoute = DashboardOwnerVlogRouteImport.update({
-  id: '/vlog',
-  path: '/vlog',
-  getParentRoute: () => DashboardOwnerRoute,
+const DashboardLedgerIndexRoute = DashboardLedgerIndexRouteImport.update({
+  id: '/ledger/',
+  path: '/ledger/',
+  getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardLedgerIdRoute = DashboardLedgerIdRouteImport.update({
-  id: '/ledger_/$id',
+  id: '/ledger/$id',
   path: '/ledger/$id',
-  getParentRoute: () => DashboardRoute,
+  getParentRoute: () => DashboardRouteRoute,
 } as any)
 const DashboardSettingsAccountRoute =
   DashboardSettingsAccountRouteImport.update({
     id: '/settings/account',
     path: '/settings/account',
-    getParentRoute: () => DashboardRoute,
+    getParentRoute: () => DashboardRouteRoute,
   } as any)
 const DashboardOwnerSettingsAdviserRoute =
   DashboardOwnerSettingsAdviserRouteImport.update({
     id: '/settings/adviser',
     path: '/settings/adviser',
-    getParentRoute: () => DashboardOwnerRoute,
+    getParentRoute: () => DashboardOwnerRouteRoute,
   } as any)
 const DashboardOwnerSettingsCompanyRoute =
   DashboardOwnerSettingsCompanyRouteImport.update({
     id: '/settings/company',
     path: '/settings/company',
-    getParentRoute: () => DashboardOwnerRoute,
+    getParentRoute: () => DashboardOwnerRouteRoute,
   } as any)
+const DashboardOwnerVlogIndexRoute = DashboardOwnerVlogIndexRouteImport.update({
+  id: '/vlog/',
+  path: '/vlog/',
+  getParentRoute: () => DashboardOwnerRouteRoute,
+} as any)
 const DashboardOwnerVlogAnalyticsRoute =
   DashboardOwnerVlogAnalyticsRouteImport.update({
-    id: '/vlog_/analytics',
+    id: '/vlog/analytics',
     path: '/vlog/analytics',
-    getParentRoute: () => DashboardOwnerRoute,
+    getParentRoute: () => DashboardOwnerRouteRoute,
   } as any)
 const DashboardOwnerVlogCommentsRoute =
   DashboardOwnerVlogCommentsRouteImport.update({
-    id: '/vlog_/comments',
+    id: '/vlog/comments',
     path: '/vlog/comments',
-    getParentRoute: () => DashboardOwnerRoute,
+    getParentRoute: () => DashboardOwnerRouteRoute,
   } as any)
 const DashboardOwnerVlogNewRoute = DashboardOwnerVlogNewRouteImport.update({
-  id: '/vlog_/new',
+  id: '/vlog/new',
   path: '/vlog/new',
-  getParentRoute: () => DashboardOwnerRoute,
+  getParentRoute: () => DashboardOwnerRouteRoute,
 } as any)
 const DashboardOwnerVlogIdAnalyticsRoute =
   DashboardOwnerVlogIdAnalyticsRouteImport.update({
-    id: '/vlog_/$id/analytics',
+    id: '/vlog/$id/analytics',
     path: '/vlog/$id/analytics',
-    getParentRoute: () => DashboardOwnerRoute,
+    getParentRoute: () => DashboardOwnerRouteRoute,
   } as any)
 const DashboardOwnerVlogIdEditRoute =
   DashboardOwnerVlogIdEditRouteImport.update({
-    id: '/vlog_/$id/edit',
+    id: '/vlog/$id/edit',
     path: '/vlog/$id/edit',
-    getParentRoute: () => DashboardOwnerRoute,
+    getParentRoute: () => DashboardOwnerRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
-  '/dashboard': typeof DashboardRouteWithChildren
+  '/dashboard': typeof DashboardRouteRouteWithChildren
   '/about': typeof PublicAboutRoute
   '/login': typeof PublicLoginRoute
   '/register': typeof PublicRegisterRoute
-  '/vlog': typeof PublicVlogRoute
-  '/dashboard/ledger': typeof DashboardLedgerRoute
   '/dashboard/reports': typeof DashboardReportsRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/vlog/$slug': typeof PublicVlogSlugRoute
   '/dashboard/audit': typeof DashboardOwnerAuditRoute
-  '/dashboard/vlog': typeof DashboardOwnerVlogRoute
   '/dashboard/ledger/$id': typeof DashboardLedgerIdRoute
   '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/vlog/': typeof PublicVlogIndexRoute
+  '/dashboard/ledger/': typeof DashboardLedgerIndexRoute
   '/dashboard/settings/adviser': typeof DashboardOwnerSettingsAdviserRoute
   '/dashboard/settings/company': typeof DashboardOwnerSettingsCompanyRoute
   '/dashboard/vlog/analytics': typeof DashboardOwnerVlogAnalyticsRoute
   '/dashboard/vlog/comments': typeof DashboardOwnerVlogCommentsRoute
   '/dashboard/vlog/new': typeof DashboardOwnerVlogNewRoute
+  '/dashboard/vlog/': typeof DashboardOwnerVlogIndexRoute
   '/dashboard/vlog/$id/analytics': typeof DashboardOwnerVlogIdAnalyticsRoute
   '/dashboard/vlog/$id/edit': typeof DashboardOwnerVlogIdEditRoute
 }
 export interface FileRoutesByTo {
+  '/dashboard': typeof DashboardIndexRoute
   '/about': typeof PublicAboutRoute
   '/login': typeof PublicLoginRoute
   '/register': typeof PublicRegisterRoute
-  '/vlog': typeof PublicVlogRoute
-  '/dashboard': typeof DashboardIndexRoute
-  '/dashboard/ledger': typeof DashboardLedgerRoute
   '/dashboard/reports': typeof DashboardReportsRoute
   '/': typeof PublicIndexRoute
   '/vlog/$slug': typeof PublicVlogSlugRoute
   '/dashboard/audit': typeof DashboardOwnerAuditRoute
-  '/dashboard/vlog': typeof DashboardOwnerVlogRoute
   '/dashboard/ledger/$id': typeof DashboardLedgerIdRoute
   '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/vlog': typeof PublicVlogIndexRoute
+  '/dashboard/ledger': typeof DashboardLedgerIndexRoute
   '/dashboard/settings/adviser': typeof DashboardOwnerSettingsAdviserRoute
   '/dashboard/settings/company': typeof DashboardOwnerSettingsCompanyRoute
   '/dashboard/vlog/analytics': typeof DashboardOwnerVlogAnalyticsRoute
   '/dashboard/vlog/comments': typeof DashboardOwnerVlogCommentsRoute
   '/dashboard/vlog/new': typeof DashboardOwnerVlogNewRoute
+  '/dashboard/vlog': typeof DashboardOwnerVlogIndexRoute
   '/dashboard/vlog/$id/analytics': typeof DashboardOwnerVlogIdAnalyticsRoute
   '/dashboard/vlog/$id/edit': typeof DashboardOwnerVlogIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_public': typeof PublicRouteWithChildren
-  '/dashboard': typeof DashboardRouteWithChildren
+  '/_public': typeof PublicRouteRouteWithChildren
+  '/dashboard': typeof DashboardRouteRouteWithChildren
+  '/dashboard/_owner': typeof DashboardOwnerRouteRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
   '/_public/login': typeof PublicLoginRoute
   '/_public/register': typeof PublicRegisterRoute
-  '/_public/vlog': typeof PublicVlogRoute
-  '/dashboard/_owner': typeof DashboardOwnerRouteWithChildren
-  '/dashboard/ledger': typeof DashboardLedgerRoute
   '/dashboard/reports': typeof DashboardReportsRoute
   '/_public/': typeof PublicIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
-  '/_public/vlog_/$slug': typeof PublicVlogSlugRoute
+  '/_public/vlog/$slug': typeof PublicVlogSlugRoute
   '/dashboard/_owner/audit': typeof DashboardOwnerAuditRoute
-  '/dashboard/_owner/vlog': typeof DashboardOwnerVlogRoute
-  '/dashboard/ledger_/$id': typeof DashboardLedgerIdRoute
+  '/dashboard/ledger/$id': typeof DashboardLedgerIdRoute
   '/dashboard/settings/account': typeof DashboardSettingsAccountRoute
+  '/_public/vlog/': typeof PublicVlogIndexRoute
+  '/dashboard/ledger/': typeof DashboardLedgerIndexRoute
   '/dashboard/_owner/settings/adviser': typeof DashboardOwnerSettingsAdviserRoute
   '/dashboard/_owner/settings/company': typeof DashboardOwnerSettingsCompanyRoute
-  '/dashboard/_owner/vlog_/analytics': typeof DashboardOwnerVlogAnalyticsRoute
-  '/dashboard/_owner/vlog_/comments': typeof DashboardOwnerVlogCommentsRoute
-  '/dashboard/_owner/vlog_/new': typeof DashboardOwnerVlogNewRoute
-  '/dashboard/_owner/vlog_/$id/analytics': typeof DashboardOwnerVlogIdAnalyticsRoute
-  '/dashboard/_owner/vlog_/$id/edit': typeof DashboardOwnerVlogIdEditRoute
+  '/dashboard/_owner/vlog/analytics': typeof DashboardOwnerVlogAnalyticsRoute
+  '/dashboard/_owner/vlog/comments': typeof DashboardOwnerVlogCommentsRoute
+  '/dashboard/_owner/vlog/new': typeof DashboardOwnerVlogNewRoute
+  '/dashboard/_owner/vlog/': typeof DashboardOwnerVlogIndexRoute
+  '/dashboard/_owner/vlog/$id/analytics': typeof DashboardOwnerVlogIdAnalyticsRoute
+  '/dashboard/_owner/vlog/$id/edit': typeof DashboardOwnerVlogIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -233,74 +233,74 @@ export interface FileRouteTypes {
     | '/about'
     | '/login'
     | '/register'
-    | '/vlog'
-    | '/dashboard/ledger'
     | '/dashboard/reports'
     | '/dashboard/'
     | '/vlog/$slug'
     | '/dashboard/audit'
-    | '/dashboard/vlog'
     | '/dashboard/ledger/$id'
     | '/dashboard/settings/account'
+    | '/vlog/'
+    | '/dashboard/ledger/'
     | '/dashboard/settings/adviser'
     | '/dashboard/settings/company'
     | '/dashboard/vlog/analytics'
     | '/dashboard/vlog/comments'
     | '/dashboard/vlog/new'
+    | '/dashboard/vlog/'
     | '/dashboard/vlog/$id/analytics'
     | '/dashboard/vlog/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/dashboard'
     | '/about'
     | '/login'
     | '/register'
-    | '/vlog'
-    | '/dashboard'
-    | '/dashboard/ledger'
     | '/dashboard/reports'
     | '/'
     | '/vlog/$slug'
     | '/dashboard/audit'
-    | '/dashboard/vlog'
     | '/dashboard/ledger/$id'
     | '/dashboard/settings/account'
+    | '/vlog'
+    | '/dashboard/ledger'
     | '/dashboard/settings/adviser'
     | '/dashboard/settings/company'
     | '/dashboard/vlog/analytics'
     | '/dashboard/vlog/comments'
     | '/dashboard/vlog/new'
+    | '/dashboard/vlog'
     | '/dashboard/vlog/$id/analytics'
     | '/dashboard/vlog/$id/edit'
   id:
     | '__root__'
     | '/_public'
     | '/dashboard'
+    | '/dashboard/_owner'
     | '/_public/about'
     | '/_public/login'
     | '/_public/register'
-    | '/_public/vlog'
-    | '/dashboard/_owner'
-    | '/dashboard/ledger'
     | '/dashboard/reports'
     | '/_public/'
     | '/dashboard/'
-    | '/_public/vlog_/$slug'
+    | '/_public/vlog/$slug'
     | '/dashboard/_owner/audit'
-    | '/dashboard/_owner/vlog'
-    | '/dashboard/ledger_/$id'
+    | '/dashboard/ledger/$id'
     | '/dashboard/settings/account'
+    | '/_public/vlog/'
+    | '/dashboard/ledger/'
     | '/dashboard/_owner/settings/adviser'
     | '/dashboard/_owner/settings/company'
-    | '/dashboard/_owner/vlog_/analytics'
-    | '/dashboard/_owner/vlog_/comments'
-    | '/dashboard/_owner/vlog_/new'
-    | '/dashboard/_owner/vlog_/$id/analytics'
-    | '/dashboard/_owner/vlog_/$id/edit'
+    | '/dashboard/_owner/vlog/analytics'
+    | '/dashboard/_owner/vlog/comments'
+    | '/dashboard/_owner/vlog/new'
+    | '/dashboard/_owner/vlog/'
+    | '/dashboard/_owner/vlog/$id/analytics'
+    | '/dashboard/_owner/vlog/$id/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  PublicRoute: typeof PublicRouteWithChildren
-  DashboardRoute: typeof DashboardRouteWithChildren
+  PublicRouteRoute: typeof PublicRouteRouteWithChildren
+  DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -309,14 +309,14 @@ declare module '@tanstack/react-router' {
       id: '/_public'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof PublicRouteImport
+      preLoaderRoute: typeof PublicRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
+      preLoaderRoute: typeof DashboardRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_public/': {
@@ -324,225 +324,225 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof PublicIndexRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/_public/about': {
       id: '/_public/about'
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof PublicAboutRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/_public/login': {
       id: '/_public/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof PublicLoginRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/_public/register': {
       id: '/_public/register'
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof PublicRegisterRouteImport
-      parentRoute: typeof PublicRoute
-    }
-    '/_public/vlog': {
-      id: '/_public/vlog'
-      path: '/vlog'
-      fullPath: '/vlog'
-      preLoaderRoute: typeof PublicVlogRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/dashboard/': {
       id: '/dashboard/'
       path: '/'
       fullPath: '/dashboard/'
       preLoaderRoute: typeof DashboardIndexRouteImport
-      parentRoute: typeof DashboardRoute
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/_owner': {
       id: '/dashboard/_owner'
       path: ''
       fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardOwnerRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/ledger': {
-      id: '/dashboard/ledger'
-      path: '/ledger'
-      fullPath: '/dashboard/ledger'
-      preLoaderRoute: typeof DashboardLedgerRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof DashboardOwnerRouteRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/reports': {
       id: '/dashboard/reports'
       path: '/reports'
       fullPath: '/dashboard/reports'
       preLoaderRoute: typeof DashboardReportsRouteImport
-      parentRoute: typeof DashboardRoute
+      parentRoute: typeof DashboardRouteRoute
     }
-    '/_public/vlog_/$slug': {
-      id: '/_public/vlog_/$slug'
+    '/_public/vlog/': {
+      id: '/_public/vlog/'
+      path: '/vlog'
+      fullPath: '/vlog/'
+      preLoaderRoute: typeof PublicVlogIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/vlog/$slug': {
+      id: '/_public/vlog/$slug'
       path: '/vlog/$slug'
       fullPath: '/vlog/$slug'
       preLoaderRoute: typeof PublicVlogSlugRouteImport
-      parentRoute: typeof PublicRoute
+      parentRoute: typeof PublicRouteRoute
     }
     '/dashboard/_owner/audit': {
       id: '/dashboard/_owner/audit'
       path: '/audit'
       fullPath: '/dashboard/audit'
       preLoaderRoute: typeof DashboardOwnerAuditRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
-    '/dashboard/_owner/vlog': {
-      id: '/dashboard/_owner/vlog'
-      path: '/vlog'
-      fullPath: '/dashboard/vlog'
-      preLoaderRoute: typeof DashboardOwnerVlogRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+    '/dashboard/ledger/': {
+      id: '/dashboard/ledger/'
+      path: '/ledger'
+      fullPath: '/dashboard/ledger/'
+      preLoaderRoute: typeof DashboardLedgerIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
     }
-    '/dashboard/ledger_/$id': {
-      id: '/dashboard/ledger_/$id'
+    '/dashboard/ledger/$id': {
+      id: '/dashboard/ledger/$id'
       path: '/ledger/$id'
       fullPath: '/dashboard/ledger/$id'
       preLoaderRoute: typeof DashboardLedgerIdRouteImport
-      parentRoute: typeof DashboardRoute
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/settings/account': {
       id: '/dashboard/settings/account'
       path: '/settings/account'
       fullPath: '/dashboard/settings/account'
       preLoaderRoute: typeof DashboardSettingsAccountRouteImport
-      parentRoute: typeof DashboardRoute
+      parentRoute: typeof DashboardRouteRoute
     }
     '/dashboard/_owner/settings/adviser': {
       id: '/dashboard/_owner/settings/adviser'
       path: '/settings/adviser'
       fullPath: '/dashboard/settings/adviser'
       preLoaderRoute: typeof DashboardOwnerSettingsAdviserRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
     '/dashboard/_owner/settings/company': {
       id: '/dashboard/_owner/settings/company'
       path: '/settings/company'
       fullPath: '/dashboard/settings/company'
       preLoaderRoute: typeof DashboardOwnerSettingsCompanyRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
-    '/dashboard/_owner/vlog_/analytics': {
-      id: '/dashboard/_owner/vlog_/analytics'
+    '/dashboard/_owner/vlog/': {
+      id: '/dashboard/_owner/vlog/'
+      path: '/vlog'
+      fullPath: '/dashboard/vlog/'
+      preLoaderRoute: typeof DashboardOwnerVlogIndexRouteImport
+      parentRoute: typeof DashboardOwnerRouteRoute
+    }
+    '/dashboard/_owner/vlog/analytics': {
+      id: '/dashboard/_owner/vlog/analytics'
       path: '/vlog/analytics'
       fullPath: '/dashboard/vlog/analytics'
       preLoaderRoute: typeof DashboardOwnerVlogAnalyticsRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
-    '/dashboard/_owner/vlog_/comments': {
-      id: '/dashboard/_owner/vlog_/comments'
+    '/dashboard/_owner/vlog/comments': {
+      id: '/dashboard/_owner/vlog/comments'
       path: '/vlog/comments'
       fullPath: '/dashboard/vlog/comments'
       preLoaderRoute: typeof DashboardOwnerVlogCommentsRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
-    '/dashboard/_owner/vlog_/new': {
-      id: '/dashboard/_owner/vlog_/new'
+    '/dashboard/_owner/vlog/new': {
+      id: '/dashboard/_owner/vlog/new'
       path: '/vlog/new'
       fullPath: '/dashboard/vlog/new'
       preLoaderRoute: typeof DashboardOwnerVlogNewRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
-    '/dashboard/_owner/vlog_/$id/analytics': {
-      id: '/dashboard/_owner/vlog_/$id/analytics'
+    '/dashboard/_owner/vlog/$id/analytics': {
+      id: '/dashboard/_owner/vlog/$id/analytics'
       path: '/vlog/$id/analytics'
       fullPath: '/dashboard/vlog/$id/analytics'
       preLoaderRoute: typeof DashboardOwnerVlogIdAnalyticsRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
-    '/dashboard/_owner/vlog_/$id/edit': {
-      id: '/dashboard/_owner/vlog_/$id/edit'
+    '/dashboard/_owner/vlog/$id/edit': {
+      id: '/dashboard/_owner/vlog/$id/edit'
       path: '/vlog/$id/edit'
       fullPath: '/dashboard/vlog/$id/edit'
       preLoaderRoute: typeof DashboardOwnerVlogIdEditRouteImport
-      parentRoute: typeof DashboardOwnerRoute
+      parentRoute: typeof DashboardOwnerRouteRoute
     }
   }
 }
 
-interface PublicRouteChildren {
+interface PublicRouteRouteChildren {
   PublicAboutRoute: typeof PublicAboutRoute
   PublicLoginRoute: typeof PublicLoginRoute
   PublicRegisterRoute: typeof PublicRegisterRoute
-  PublicVlogRoute: typeof PublicVlogRoute
   PublicIndexRoute: typeof PublicIndexRoute
   PublicVlogSlugRoute: typeof PublicVlogSlugRoute
+  PublicVlogIndexRoute: typeof PublicVlogIndexRoute
 }
 
-const PublicRouteChildren: PublicRouteChildren = {
+const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicAboutRoute: PublicAboutRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicRegisterRoute: PublicRegisterRoute,
-  PublicVlogRoute: PublicVlogRoute,
   PublicIndexRoute: PublicIndexRoute,
   PublicVlogSlugRoute: PublicVlogSlugRoute,
+  PublicVlogIndexRoute: PublicVlogIndexRoute,
 }
 
-const PublicRouteWithChildren =
-  PublicRoute._addFileChildren(PublicRouteChildren)
+const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
+  PublicRouteRouteChildren,
+)
 
-interface DashboardOwnerRouteChildren {
+interface DashboardOwnerRouteRouteChildren {
   DashboardOwnerAuditRoute: typeof DashboardOwnerAuditRoute
-  DashboardOwnerVlogRoute: typeof DashboardOwnerVlogRoute
   DashboardOwnerSettingsAdviserRoute: typeof DashboardOwnerSettingsAdviserRoute
   DashboardOwnerSettingsCompanyRoute: typeof DashboardOwnerSettingsCompanyRoute
   DashboardOwnerVlogAnalyticsRoute: typeof DashboardOwnerVlogAnalyticsRoute
   DashboardOwnerVlogCommentsRoute: typeof DashboardOwnerVlogCommentsRoute
   DashboardOwnerVlogNewRoute: typeof DashboardOwnerVlogNewRoute
+  DashboardOwnerVlogIndexRoute: typeof DashboardOwnerVlogIndexRoute
   DashboardOwnerVlogIdAnalyticsRoute: typeof DashboardOwnerVlogIdAnalyticsRoute
   DashboardOwnerVlogIdEditRoute: typeof DashboardOwnerVlogIdEditRoute
 }
 
-const DashboardOwnerRouteChildren: DashboardOwnerRouteChildren = {
+const DashboardOwnerRouteRouteChildren: DashboardOwnerRouteRouteChildren = {
   DashboardOwnerAuditRoute: DashboardOwnerAuditRoute,
-  DashboardOwnerVlogRoute: DashboardOwnerVlogRoute,
   DashboardOwnerSettingsAdviserRoute: DashboardOwnerSettingsAdviserRoute,
   DashboardOwnerSettingsCompanyRoute: DashboardOwnerSettingsCompanyRoute,
   DashboardOwnerVlogAnalyticsRoute: DashboardOwnerVlogAnalyticsRoute,
   DashboardOwnerVlogCommentsRoute: DashboardOwnerVlogCommentsRoute,
   DashboardOwnerVlogNewRoute: DashboardOwnerVlogNewRoute,
+  DashboardOwnerVlogIndexRoute: DashboardOwnerVlogIndexRoute,
   DashboardOwnerVlogIdAnalyticsRoute: DashboardOwnerVlogIdAnalyticsRoute,
   DashboardOwnerVlogIdEditRoute: DashboardOwnerVlogIdEditRoute,
 }
 
-const DashboardOwnerRouteWithChildren = DashboardOwnerRoute._addFileChildren(
-  DashboardOwnerRouteChildren,
-)
+const DashboardOwnerRouteRouteWithChildren =
+  DashboardOwnerRouteRoute._addFileChildren(DashboardOwnerRouteRouteChildren)
 
-interface DashboardRouteChildren {
-  DashboardOwnerRoute: typeof DashboardOwnerRouteWithChildren
-  DashboardLedgerRoute: typeof DashboardLedgerRoute
+interface DashboardRouteRouteChildren {
+  DashboardOwnerRouteRoute: typeof DashboardOwnerRouteRouteWithChildren
   DashboardReportsRoute: typeof DashboardReportsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardLedgerIdRoute: typeof DashboardLedgerIdRoute
   DashboardSettingsAccountRoute: typeof DashboardSettingsAccountRoute
+  DashboardLedgerIndexRoute: typeof DashboardLedgerIndexRoute
 }
 
-const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardOwnerRoute: DashboardOwnerRouteWithChildren,
-  DashboardLedgerRoute: DashboardLedgerRoute,
+const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
+  DashboardOwnerRouteRoute: DashboardOwnerRouteRouteWithChildren,
   DashboardReportsRoute: DashboardReportsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardLedgerIdRoute: DashboardLedgerIdRoute,
   DashboardSettingsAccountRoute: DashboardSettingsAccountRoute,
+  DashboardLedgerIndexRoute: DashboardLedgerIndexRoute,
 }
 
-const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
-  DashboardRouteChildren,
+const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(
+  DashboardRouteRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  PublicRoute: PublicRouteWithChildren,
-  DashboardRoute: DashboardRouteWithChildren,
+  PublicRouteRoute: PublicRouteRouteWithChildren,
+  DashboardRouteRoute: DashboardRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

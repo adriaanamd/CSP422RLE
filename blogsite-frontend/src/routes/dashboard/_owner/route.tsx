@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { Guard } from "../features/auth/Auth";
+import { Guard } from "../../../features/auth/Auth";
 
 function OwnerLayout() {
   return (

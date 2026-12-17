@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Guard } from "../features/auth/Auth";
-import { WorkLayout } from "../features/dashboard/Dashboard";
-import { hasStoredWorkspaceSession } from "../services/store";
+import { Guard } from "../../features/auth/Auth";
+import { WorkLayout } from "../../features/dashboard/Dashboard";
+import { hasStoredWorkspaceSession } from "../../services/store";
 
 function DashboardLayout() {
   return (
