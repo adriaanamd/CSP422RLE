@@ -17,7 +17,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.png" },
+      { rel: "icon", type: "image/svg+xml", href: "/ojt-journey-mark.svg" },
     ],
   }),
   errorComponent: RouteError,

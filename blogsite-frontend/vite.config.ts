@@ -28,5 +28,16 @@ export default defineConfig({
   build: {
     outDir: path.resolve(frontendRoot, "dist"),
   },
-  plugins: [tailwindcss(), tanstackStart({ spa: { enabled: true } }), react()],
+  plugins: [
+    tailwindcss(),
+    tanstackStart({
+      spa: {
+        enabled: true,
+        prerender: {
+          outputPath: "/index",
+        },
+      },
+    }),
+    react(),
+  ],
 });

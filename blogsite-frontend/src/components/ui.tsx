@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { BookOpen, ImageOff, Moon, Sun, X } from "lucide-react";
+import { ImageOff, Moon, Sun, X } from "lucide-react";
 import { cva } from "class-variance-authority";
 import { twMerge } from "tailwind-merge";
 import { Link } from "../lib/navigation";
@@ -94,10 +94,8 @@ export function Brand() {
       to="/"
       className="inline-flex min-h-11 items-center gap-2.5 text-lg font-extrabold tracking-tight"
     >
-      <span className="grid size-9 place-items-center rounded-[10px] bg-[#a63e1b] text-white">
-        <BookOpen size={18} />
-      </span>
-      OJT Journey
+      <img src="/ojt-journey-mark.svg" alt="" className="size-9" />
+      CSP422RLE - CS Praacticum 2 RLE
     </Link>
   );
 }

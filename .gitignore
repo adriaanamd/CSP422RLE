@@ -16,6 +16,7 @@ playwright-report/
 test-results/
 .tanstack/
 .temp/
+.vercel/
 
 # Platform-managed agentplat state, not project source. In the
 # client-initiated single-repo workspace layout (make's `Path: "."` spec) the

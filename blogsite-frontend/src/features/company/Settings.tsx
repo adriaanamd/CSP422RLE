@@ -7,7 +7,7 @@ import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
 import type { Profile } from "../../types/domain";
 
-const schema = z
+const companySchema = z
   .object({
     company: z.string().trim().max(150),
     logo: z
@@ -28,11 +28,6 @@ const schema = z
     contact: z.string().max(150),
     start: z.string(),
     end: z.string(),
-    student: z.string().trim().min(3),
-    studentId: z.string().max(100),
-    program: z.string().trim().min(3),
-    section: z.string().max(100),
-    adviser: z.string().trim().min(3),
     hours: z.number().int().min(1).max(5000),
     breakDefault: z.number().int().min(0).max(240),
     dailyCap: z.number().min(1).max(24),
@@ -44,11 +39,21 @@ const schema = z
     message: "End date must not precede start date.",
   });
 
+const studentSchema = z.object({
+  student: z.string().trim().min(3, "Student name must be at least 3 characters.").max(150),
+  studentId: z.string().trim().max(100),
+  program: z.string().trim().min(3, "Program must be at least 3 characters.").max(150),
+  section: z.string().trim().max(100),
+});
+
+type CompanyFormValues = z.infer<typeof companySchema>;
+type StudentFormValues = z.infer<typeof studentSchema>;
 type FieldType = "date" | "number" | "checkbox" | "textarea";
-type ProfileField = [keyof Profile, string, FieldType?];
+type CompanyField = [keyof CompanyFormValues, string, FieldType?];
+type StudentField = [keyof StudentFormValues, string];
 type FieldGroup = {
   title: string;
-  fields: ProfileField[];
+  fields: CompanyField[];
 };
 
 const groups: FieldGroup[] = [
@@ -68,16 +73,6 @@ const groups: FieldGroup[] = [
     ],
   },
   {
-    title: "Student and adviser",
-    fields: [
-      ["student", "Student name"],
-      ["studentId", "Student ID"],
-      ["program", "Program"],
-      ["section", "Section"],
-      ["adviser", "Practicum adviser"],
-    ],
-  },
-  {
     title: "Attendance credit policy",
     fields: [
       ["hours", "Required training hours", "number"],
@@ -92,10 +87,46 @@ const groups: FieldGroup[] = [
   },
 ];
 
+const studentFields: StudentField[] = [
+  ["student", "Student name"],
+  ["studentId", "Student ID"],
+  ["program", "Program"],
+  ["section", "Section"],
+];
+
 const validLogoTypes = ["image/jpeg", "image/png", "image/webp"];
 
 function isValidLogo(file: File): boolean {
   return file.size <= 650000 && validLogoTypes.includes(file.type);
+}
+
+function toCompanyValues(profile: Profile): CompanyFormValues {
+  return {
+    company: profile.company,
+    logo: profile.logo,
+    address: profile.address,
+    department: profile.department,
+    position: profile.position,
+    supervisor: profile.supervisor,
+    designation: profile.designation,
+    contact: profile.contact,
+    start: profile.start,
+    end: profile.end,
+    hours: profile.hours,
+    breakDefault: profile.breakDefault,
+    dailyCap: profile.dailyCap,
+    weekends: profile.weekends,
+    publicPlacement: profile.publicPlacement,
+  };
+}
+
+function toStudentValues(profile: Profile): StudentFormValues {
+  return {
+    student: profile.student,
+    studentId: profile.studentId,
+    program: profile.program,
+    section: profile.section,
+  };
 }
 
 export function Company() {
@@ -108,14 +139,17 @@ export function Company() {
     handleSubmit,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<Profile>({
-    resolver: zodResolver(schema),
-    values: state.profile,
+  } = useForm<CompanyFormValues>({
+    resolver: zodResolver(companySchema),
+    values: toCompanyValues(state.profile),
   });
 
-  async function saveProfile(profile: Profile): Promise<void> {
+  async function saveProfile(values: CompanyFormValues): Promise<void> {
     try {
-      const res = await backendApi.settings.updateProfile(profile);
+      const res = await backendApi.settings.updateProfile({
+        ...state.profile,
+        ...values,
+      });
       mutateState((currentState) => ({
         ...currentState,
         profile: res.profile,
@@ -208,31 +242,96 @@ export function Company() {
 }
 
 export function Account() {
-  const { state, role, signOut, dark, toggleTheme } = useStore();
+  const { state, role, mutateState, signOut, dark, toggleTheme } = useStore();
+  const [message, setMessage] = useState("");
   const displayName =
     role === "student"
       ? state.profile.student
       : state.adviserAccount?.name || state.profile.adviser;
   const roleLabel = role === "student" ? "Student / Owner" : "Practicum Adviser";
 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<StudentFormValues>({
+    resolver: zodResolver(studentSchema),
+    values: toStudentValues(state.profile),
+  });
+
+  async function saveStudentProfile(values: StudentFormValues): Promise<void> {
+    setMessage("");
+    try {
+      const res = await backendApi.settings.updateProfile({
+        ...state.profile,
+        ...values,
+      });
+      mutateState((currentState) => ({
+        ...currentState,
+        profile: res.profile,
+        audit: [res.auditEvent, ...currentState.audit],
+      }));
+      setMessage("Student profile saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Student profile could not be saved.");
+    }
+  }
+
   return (
     <>
-      <Heading title="Account" description="Profile and browser-local preferences." />
+      <Heading
+        title="Account"
+        description={
+          role === "student"
+            ? "Student profile and workspace preferences."
+            : "Profile and browser-local preferences."
+        }
+      />
 
-      <div className={`${panel} grid max-w-lg gap-4 p-5`}>
-        <div>
-          <h2 className="text-lg font-bold">{displayName}</h2>
-          <p className="text-muted">{roleLabel}</p>
-        </div>
+      <div className="grid max-w-2xl gap-4">
+        {role === "student" && (
+          <form
+            className={`${panel} grid gap-4 p-5`}
+            noValidate
+            onSubmit={handleSubmit(saveStudentProfile)}
+          >
+            <h2 className="text-lg font-bold">Student profile</h2>
 
-        <Notice>
-          Demo sessions are stored in this browser. Do not use real credentials or confidential
-          evidence.
-        </Notice>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {studentFields.map(([key, label]) => (
+                <Field key={key} label={label} error={errors[key]?.message}>
+                  <input className={field} type="text" {...register(key)} />
+                </Field>
+              ))}
+            </div>
 
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={toggleTheme}>Use {dark ? "light" : "dark"} theme</Button>
-          <Button onClick={signOut}>Sign out</Button>
+            {Object.keys(errors).length > 0 && (
+              <Notice>Review the highlighted fields before saving.</Notice>
+            )}
+
+            {message && <Notice>{message}</Notice>}
+
+            <Button className="w-fit" type="submit" variant="primary" disabled={isSubmitting}>
+              {isSubmitting ? "Saving…" : "Save student profile"}
+            </Button>
+          </form>
+        )}
+
+        <div className={`${panel} grid gap-4 p-5`}>
+          <div>
+            <h2 className="text-lg font-bold">{displayName}</h2>
+            <p className="text-muted">{roleLabel}</p>
+          </div>
+
+          <Notice>
+            Demo sessions are stored in this browser. Do not use real credentials or confidential
+            evidence.
+          </Notice>
+
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={toggleTheme}>Use {dark ? "light" : "dark"} theme</Button>
+            <Button onClick={signOut}>Sign out</Button>
+          </div>
         </div>
       </div>
     </>

@@ -5,15 +5,67 @@ import { pretty } from "../../lib/dates";
 import { backendApi } from "../../services/api";
 import { useStore } from "../../services/store";
 import { inviteValid } from "../auth/Auth";
+import { buildAdviserInvitationEmailHtml } from "./invitationEmail";
 
 export default function Invitation() {
   const { state, mutateState } = useStore();
   const invite = state.invitation;
 
+  const [adviserName, setAdviserName] = useState(state.profile.adviser || "");
   const [email, setEmail] = useState(invite?.email || "");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const activeInvite = Boolean(invite && inviteValid(invite) && invite.token);
   const href = invite?.token ? `${location.origin}/register?invite=${invite.token}` : "";
+  const expiresAtIso =
+    invite?.expiresAt ||
+    (invite?.created ? new Date(Date.parse(invite.created) + 7 * 86_400_000).toISOString() : "");
+  const emailHtml =
+    activeInvite && invite && href
+      ? buildAdviserInvitationEmailHtml({
+          adviserName: adviserName.trim() || state.profile.adviser,
+          adviserEmail: invite.email,
+          studentName: state.profile.student,
+          program: state.profile.program,
+          invitationUrl: href,
+          expiresAtLabel: expiresAtIso ? pretty(expiresAtIso) : "7 days from issue",
+        })
+      : "";
+
+  async function persistAdviserName(nextAdviser: string): Promise<void> {
+    const res = await backendApi.settings.updateProfile({
+      ...state.profile,
+      adviser: nextAdviser,
+    });
+    mutateState((current) => ({
+      ...current,
+      profile: res.profile,
+      audit: [res.auditEvent, ...current.audit],
+    }));
+  }
+
+  async function saveAdviser(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (busy) return;
+
+    const trimmed = adviserName.trim();
+    if (trimmed.length < 3 || trimmed.length > 150) {
+      setMessage("Practicum adviser name must be between 3 and 150 characters.");
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+    try {
+      await persistAdviserName(trimmed);
+      setMessage("Adviser name saved.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to save adviser name.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submitInvitation(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -26,6 +78,12 @@ export default function Invitation() {
       return;
     }
 
+    const trimmedAdviser = adviserName.trim();
+    if (trimmedAdviser && trimmedAdviser.length < 3) {
+      setMessage("Practicum adviser name must be at least 3 characters.");
+      return;
+    }
+
     if (invite?.status === "Accepted") {
       setMessage("Revoke existing access before issuing another invitation.");
       return;
@@ -34,6 +92,10 @@ export default function Invitation() {
     setBusy(true);
     setMessage("");
     try {
+      if (trimmedAdviser && trimmedAdviser !== state.profile.adviser) {
+        await persistAdviserName(trimmedAdviser);
+      }
+
       const res = await backendApi.settings.inviteAdviser(result.data);
       mutateState((current) => ({
         ...current,
@@ -48,13 +110,25 @@ export default function Invitation() {
     }
   }
 
-  async function copyInvitation(): Promise<void> {
+  async function copyText(value: string, successMessage: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(href);
-      setMessage("Invitation link copied.");
+      await navigator.clipboard.writeText(value);
+      setMessage(successMessage);
     } catch {
-      setMessage("Select and copy the link manually.");
+      setMessage("Select and copy the content manually.");
     }
+  }
+
+  function downloadEmailHtml(): void {
+    if (!emailHtml) return;
+    const blob = new Blob([emailHtml], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "adviser-invitation-email.html";
+    link.click();
+    URL.revokeObjectURL(url);
+    setMessage("Invitation email HTML downloaded.");
   }
 
   async function revokeInvitation(): Promise<void> {
@@ -84,69 +158,112 @@ export default function Invitation() {
     <>
       <Heading
         title="Adviser access"
-        description="Invite a practicum adviser to monitor attendance and export reports."
+        description="Manage your practicum adviser details and issue a single-use monitoring invitation."
       />
 
-      <section className={`${panel} grid max-w-2xl gap-4 p-5`}>
-        <Notice>
-          Invitations are email-bound, single-use, and valid for seven days. The adviser cannot edit
-          or approve attendance.
-        </Notice>
+      <div className="grid max-w-2xl gap-4">
+        <section className={`${panel} grid gap-4 p-5`}>
+          <form className="grid gap-3" onSubmit={(e) => void saveAdviser(e)}>
+            <Field label="Practicum adviser">
+              <input
+                className={field}
+                required
+                value={adviserName}
+                onChange={(event) => setAdviserName(event.target.value)}
+              />
+            </Field>
 
-        <form className="grid gap-3" onSubmit={(e) => void submitInvitation(e)}>
-          <Field label="Adviser email">
-            <input
-              className={field}
-              required
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </Field>
+            <Button className="w-fit" type="submit" disabled={busy}>
+              Save adviser name
+            </Button>
+          </form>
+        </section>
 
-          <Button className="w-fit" type="submit" variant="primary" disabled={busy}>
-            Generate invitation
-          </Button>
-        </form>
+        <section className={`${panel} grid gap-4 p-5`}>
+          <Notice>
+            Invitations are email-bound, single-use, and valid for seven days. The adviser cannot
+            edit or approve attendance.
+          </Notice>
 
-        {invite && (
-          <div className="grid gap-3 border-t border-line pt-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge>
-                {invite.status === "Pending" && !inviteValid(invite) ? "Expired" : invite.status}
-              </Badge>
-              <p className="break-all">
-                {invite.email} · {pretty(invite.created)}
-              </p>
-            </div>
+          <form className="grid gap-3" onSubmit={(e) => void submitInvitation(e)}>
+            <Field label="Adviser email">
+              <input
+                className={field}
+                required
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </Field>
 
-            {inviteValid(invite) && href && (
-              <Field label="Invitation link">
-                <input
-                  readOnly
-                  className={field}
-                  value={href}
-                  onFocus={(event) => event.currentTarget.select()}
-                />
-              </Field>
-            )}
+            <Button className="w-fit" type="submit" variant="primary" disabled={busy}>
+              Generate invitation
+            </Button>
+          </form>
 
-            <div className="flex flex-wrap gap-2">
-              {inviteValid(invite) && href && (
-                <Button onClick={copyInvitation}>Copy invitation link</Button>
+          {invite && (
+            <div className="grid gap-3 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Badge>
+                  {invite.status === "Pending" && !inviteValid(invite) ? "Expired" : invite.status}
+                </Badge>
+                <p className="break-all">
+                  {invite.email} · {pretty(invite.created)}
+                </p>
+              </div>
+
+              {activeInvite && href && (
+                <Field label="Invitation link">
+                  <input
+                    readOnly
+                    className={field}
+                    value={href}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                </Field>
               )}
 
-              {invite.status !== "Revoked" && (
-                <Button disabled={busy} onClick={() => void revokeInvitation()}>
-                  Revoke access
-                </Button>
+              <div className="flex flex-wrap gap-2">
+                {activeInvite && href && (
+                  <>
+                    <Button onClick={() => void copyText(href, "Invitation link copied.")}>
+                      Copy invitation link
+                    </Button>
+                    <Button
+                      onClick={() => void copyText(emailHtml, "Invitation email HTML copied.")}
+                    >
+                      Copy email HTML
+                    </Button>
+                    <Button onClick={downloadEmailHtml}>Download email HTML</Button>
+                  </>
+                )}
+
+                {invite.status !== "Revoked" && (
+                  <Button disabled={busy} onClick={() => void revokeInvitation()}>
+                    Revoke access
+                  </Button>
+                )}
+              </div>
+
+              {activeInvite && emailHtml && (
+                <details className="rounded-xl border border-line bg-paper p-3">
+                  <summary className="cursor-pointer text-sm font-semibold text-ink">
+                    Preview invitation email HTML
+                  </summary>
+                  <iframe
+                    title="Adviser invitation email preview"
+                    sandbox=""
+                    srcDoc={emailHtml}
+                    className="mt-3 h-[520px] w-full rounded-lg border border-line bg-white"
+                  />
+                </details>
               )}
             </div>
-          </div>
-        )}
+          )}
 
-        {message && <Notice>{message}</Notice>}
-      </section>
+          {message && <Notice>{message}</Notice>}
+        </section>
+      </div>
     </>
   );
 }

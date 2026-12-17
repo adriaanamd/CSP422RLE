@@ -1,4 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
+import { execSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
@@ -111,9 +112,41 @@ async function findUserByEmail(admin, email) {
   }
 }
 
+function resolveSecretKey(supabaseUrl) {
+  const fromEnv =
+    process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+
+  const refMatch = supabaseUrl.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/i);
+  if (!refMatch) {
+    throw new Error("Missing SUPABASE_SECRET_KEY in environment.");
+  }
+
+  try {
+    const raw = execSync(
+      `npx --yes supabase projects api-keys --remote=${refMatch[1]} --reveal --output json`,
+      { cwd: backendRoot, encoding: "utf8" },
+    );
+    const parsed = JSON.parse(raw.slice(raw.search(/[[{]/)));
+    const entries = Array.isArray(parsed) ? parsed : (parsed.keys ?? []);
+    const secretEntry = entries.find((k) => k.type === "secret" && k.api_key);
+    if (secretEntry?.api_key) {
+      return secretEntry.api_key;
+    }
+  } catch {
+    // Fall through to clear error message below.
+  }
+
+  throw new Error(
+    "Missing SUPABASE_SECRET_KEY. Set it in .env or authenticate the Supabase CLI (`npx supabase login`).",
+  );
+}
+
 async function main() {
   const supabaseUrl = requireEnv("SUPABASE_URL");
-  const serviceRoleKey = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
+  const secretKey = resolveSecretKey(supabaseUrl);
   const dataKey = parseKeyBytes(requireEnv("DATA_ENCRYPTION_KEY"));
   const blindKey = parseKeyBytes(requireEnv("BLIND_INDEX_KEY"));
 
@@ -124,7 +157,7 @@ async function main() {
     process.env.SEED_OWNER_PROGRAM?.trim() || "Bachelor of Science in Computer Science";
   const ownerAdviser = process.env.SEED_OWNER_ADVISER?.trim() || "Prof. Kenneth V. Bautista";
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
+  const admin = createClient(supabaseUrl, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 
