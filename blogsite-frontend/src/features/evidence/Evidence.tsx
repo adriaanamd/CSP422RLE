@@ -149,13 +149,19 @@ export function EvidencePicker({ value, onChange, onBusy }: EvidencePickerProps)
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => fileInput.current?.click()}>
-          <Upload size={16} />
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <Button
+          className="px-2.5 text-xs whitespace-nowrap sm:px-4 sm:text-sm"
+          onClick={() => fileInput.current?.click()}
+        >
+          <Upload size={16} className="shrink-0" />
           {value ? "Replace image" : "Select image"}
         </Button>
-        <Button onClick={() => cameraInput.current?.click()}>
-          <Camera size={16} /> Capture photo
+        <Button
+          className="px-2.5 text-xs whitespace-nowrap sm:px-4 sm:text-sm"
+          onClick={() => cameraInput.current?.click()}
+        >
+          <Camera size={16} className="shrink-0" /> Capture photo
         </Button>
       </div>
 
@@ -286,9 +292,13 @@ export function EvidenceViewer({
       ) : (
         <>
           <div
-            className={`${fullscreen ? "fixed inset-2 z-50 h-auto bg-surface" : "max-h-80"} overflow-auto rounded-lg border border-line p-2`}
+            className={`${fullscreen ? "fixed inset-0 z-50 h-auto rounded-none bg-surface p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:inset-2 sm:rounded-lg" : "max-h-72 rounded-lg p-2 sm:max-h-80"} overflow-auto border border-line`}
           >
-            {fullscreen && <Button onClick={() => setFullscreen(false)}>Exit fullscreen</Button>}
+            {fullscreen && (
+              <Button className="sticky top-0 left-0 mb-2" onClick={() => setFullscreen(false)}>
+                Exit fullscreen
+              </Button>
+            )}
             <img
               src={url}
               alt={`Clock ${active} evidence for ${day.date}`}
@@ -296,18 +306,28 @@ export function EvidenceViewer({
             />
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom(zoom - 0.5)}>
+          <div className="mt-3 flex flex-wrap items-center gap-2 sm:gap-3">
+            <Button
+              aria-label="Zoom out"
+              className="size-11 px-0"
+              disabled={zoom <= 1}
+              onClick={() => setZoom(zoom - 0.5)}
+            >
               −
             </Button>
-            <span>{zoom * 100}%</span>
-            <Button aria-label="Zoom in" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.5)}>
+            <span className="min-w-12 text-center text-sm font-medium">{zoom * 100}%</span>
+            <Button
+              aria-label="Zoom in"
+              className="size-11 px-0"
+              disabled={zoom >= 3}
+              onClick={() => setZoom(zoom + 0.5)}
+            >
               +
             </Button>
             <Button onClick={() => setFullscreen(!fullscreen)}>
               <Maximize size={16} /> Fullscreen
             </Button>
-            <span className="text-muted">
+            <span className="w-full text-xs text-muted sm:w-auto sm:text-sm">
               {kilobytes(image?.bytes ?? 0)} · Revision {image?.revision}
             </span>
           </div>

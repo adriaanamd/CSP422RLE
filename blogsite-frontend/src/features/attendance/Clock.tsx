@@ -309,10 +309,13 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
             </Field>
 
             <fieldset>
-              <legend className="font-semibold">Was a noon break taken?</legend>
-              <div className="flex gap-4">
+              <legend className="mb-1.5 font-semibold">Was a noon break taken?</legend>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
                 {(["yes", "no"] as const).map((value) => (
-                  <label key={value} className="flex min-h-11 items-center gap-2">
+                  <label
+                    key={value}
+                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 font-semibold ${noon === value ? "border-accent bg-tint text-accent" : "border-line bg-surface"}`}
+                  >
                     <input
                       type="radio"
                       name="noon"
@@ -357,15 +360,18 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
             </div>
 
             {preview && (
-              <div className="grid gap-2 rounded-lg bg-tint p-3 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2 rounded-lg bg-tint p-3 text-center text-xs sm:text-left sm:text-sm">
                 <p>
-                  Gross <b>{duration(gross(preview))}</b>
+                  <span className="block text-muted sm:inline">Gross </span>
+                  <b>{duration(gross(preview))}</b>
                 </p>
                 <p>
-                  Deductions <b>{duration(preview.breakMinutes + preview.other || 0)}</b>
+                  <span className="block text-muted sm:inline">Deductions </span>
+                  <b>{duration(preview.breakMinutes + preview.other || 0)}</b>
                 </p>
                 <p>
-                  Net logged <b>{duration(net(preview) || 0)}</b>
+                  <span className="block text-muted sm:inline">Net logged </span>
+                  <b>{duration(net(preview) || 0)}</b>
                 </p>
               </div>
             )}
@@ -418,7 +424,7 @@ export function ClockForm({ mode, day, onClose, onSaved }: ClockFormProps) {
 
         {error && <Notice>{error}</Notice>}
 
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <Button disabled={saving} onClick={onClose}>
             Cancel
           </Button>

@@ -193,25 +193,33 @@ export function Company() {
 
       <form className="grid gap-4" noValidate onSubmit={handleSubmit(saveProfile)}>
         {groups.map((group) => (
-          <section className={`${panel} p-5`} key={group.title}>
+          <section className={`${panel} p-4 sm:p-5`} key={group.title}>
             <h2 className="mb-4 text-lg font-bold">{group.title}</h2>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {group.fields.map(([key, label, type]) => (
-                <Field key={key} label={label} error={errors[key]?.message}>
-                  {type === "textarea" ? (
-                    <textarea rows={3} className={field} {...register(key)} />
-                  ) : type === "checkbox" ? (
-                    <input className="size-5" type="checkbox" {...register(key)} />
-                  ) : (
-                    <input
-                      className={field}
-                      type={type ?? "text"}
-                      {...register(key, { valueAsNumber: type === "number" })}
-                    />
-                  )}
-                </Field>
-              ))}
+              {group.fields.map(([key, label, type]) =>
+                type === "checkbox" ? (
+                  <label
+                    key={key}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 font-medium sm:self-end"
+                  >
+                    <input className="size-5 shrink-0" type="checkbox" {...register(key)} />
+                    <span>{label}</span>
+                  </label>
+                ) : (
+                  <Field key={key} label={label} error={errors[key]?.message}>
+                    {type === "textarea" ? (
+                      <textarea rows={3} className={field} {...register(key)} />
+                    ) : (
+                      <input
+                        className={field}
+                        type={type ?? "text"}
+                        {...register(key, { valueAsNumber: type === "number" })}
+                      />
+                    )}
+                  </Field>
+                ),
+              )}
 
               {group.title === "Company and placement" && (
                 <Field label={logoName || "Or select a logo file (up to 650 KB)"}>
@@ -233,7 +241,7 @@ export function Company() {
 
         {message && <Notice>{message}</Notice>}
 
-        <Button className="w-fit" type="submit" variant="primary" disabled={isSubmitting}>
+        <Button className="w-full sm:w-fit" type="submit" variant="primary" disabled={isSubmitting}>
           {isSubmitting ? "Saving…" : "Save settings"}
         </Button>
       </form>
@@ -291,7 +299,7 @@ export function Account() {
       <div className="grid max-w-2xl gap-4">
         {role === "student" && (
           <form
-            className={`${panel} grid gap-4 p-5`}
+            className={`${panel} grid gap-4 p-4 sm:p-5`}
             noValidate
             onSubmit={handleSubmit(saveStudentProfile)}
           >
@@ -311,13 +319,18 @@ export function Account() {
 
             {message && <Notice>{message}</Notice>}
 
-            <Button className="w-fit" type="submit" variant="primary" disabled={isSubmitting}>
+            <Button
+              className="w-full sm:w-fit"
+              type="submit"
+              variant="primary"
+              disabled={isSubmitting}
+            >
               {isSubmitting ? "Saving…" : "Save student profile"}
             </Button>
           </form>
         )}
 
-        <div className={`${panel} grid gap-4 p-5`}>
+        <div className={`${panel} grid gap-4 p-4 sm:p-5`}>
           <div>
             <h2 className="text-lg font-bold">{displayName}</h2>
             <p className="text-muted">{roleLabel}</p>
@@ -328,7 +341,7 @@ export function Account() {
             evidence.
           </Notice>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-3">
             <Button onClick={toggleTheme}>Use {dark ? "light" : "dark"} theme</Button>
             <Button onClick={signOut}>Sign out</Button>
           </div>

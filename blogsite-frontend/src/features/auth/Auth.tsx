@@ -96,9 +96,9 @@ export function Login() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-5 py-12">
-      <div className={`${panel} p-6 sm:p-8`}>
-        <h1 className="text-3xl font-extrabold tracking-tight">Sign in</h1>
+    <main className="mx-auto max-w-lg px-4 py-6 sm:px-5 sm:py-12">
+      <div className={`${panel} p-5 sm:p-8`}>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Sign in</h1>
         <p className="mt-2 mb-5 text-muted">Open the private practicum workspace.</p>
 
         <form onSubmit={handleSubmit(submitLogin)} noValidate className="mt-5 grid gap-4">
@@ -122,9 +122,12 @@ export function Login() {
           </Button>
         </form>
 
-        <p className="mt-5 text-muted">
+        <p className="mt-4 text-muted">
           Invited adviser?{" "}
-          <Link className="font-semibold text-accent underline" to="/register">
+          <Link
+            className="inline-flex min-h-11 items-center font-semibold text-accent underline"
+            to="/register"
+          >
             Register with an invitation
           </Link>
         </p>
@@ -194,9 +197,9 @@ export function Register() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-5 py-12">
-      <div className={`${panel} p-6 sm:p-8`}>
-        <h1 className="mb-4 text-3xl font-extrabold">Adviser registration</h1>
+    <main className="mx-auto max-w-lg px-4 py-6 sm:px-5 sm:py-12">
+      <div className={`${panel} p-5 sm:p-8`}>
+        <h1 className="mb-4 text-2xl font-extrabold sm:text-3xl">Adviser registration</h1>
 
         {checking ? (
           <Notice>Checking invitation status…</Notice>

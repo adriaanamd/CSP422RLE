@@ -296,8 +296,13 @@ export default function Reports() {
           </div>
         </details>
       )}
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Button variant="primary" disabled={busy || invalid} onClick={() => void output("pdf")}>
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <Button
+          variant="primary"
+          className="col-span-2 sm:col-span-1"
+          disabled={busy || invalid}
+          onClick={() => void output("pdf")}
+        >
           <Download size={17} /> Download PDF
         </Button>
         <Button disabled={busy || invalid} onClick={() => void output("csv")}>
@@ -364,30 +369,35 @@ export default function Reports() {
           {!r.days.length ? (
             <Notice>No attendance records in this period.</Notice>
           ) : (
-            <div className="overflow-x-auto" aria-label="Scrollable report rows">
-              <table className="w-full text-left">
-                <thead className="bg-paper">
-                  <tr>
-                    {reportCols.map((c) => (
-                      <th className="px-2 py-3 whitespace-nowrap" key={c}>
-                        {c}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.days.map((d) => (
-                    <tr className="border-t border-line" key={d.id}>
-                      {reportRow(d).map((v, i) => (
-                        <td key={i} className="px-2 py-2 whitespace-nowrap">
-                          {v}
-                        </td>
+            <>
+              <p className="mb-1.5 text-xs text-muted md:hidden">
+                Swipe horizontally to view all columns.
+              </p>
+              <div className="overflow-x-auto" aria-label="Scrollable report rows">
+                <table className="w-full text-left">
+                  <thead className="bg-paper">
+                    <tr>
+                      {reportCols.map((c) => (
+                        <th className="px-2 py-3 whitespace-nowrap" key={c}>
+                          {c}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {r.days.map((d) => (
+                      <tr className="border-t border-line" key={d.id}>
+                        {reportRow(d).map((v, i) => (
+                          <td key={i} className="px-2 py-2 whitespace-nowrap">
+                            {v}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
           <p className="mt-4 font-bold">
             Logged: {duration(t.logged)} · Credited: {duration(t.credited)}
@@ -398,7 +408,7 @@ export default function Reports() {
               record.
             </p>
           )}
-          <div className="mt-10 grid grid-cols-2 gap-5">
+          <div className="mt-8 grid grid-cols-1 gap-6 sm:mt-10 sm:grid-cols-2 sm:gap-5">
             <p className="border-t border-line pt-2">Student signature / date</p>
             <p className="border-t border-line pt-2">Supervisor / adviser signature / date</p>
           </div>

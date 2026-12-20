@@ -38,7 +38,7 @@ export const btn = cva(
 );
 
 export const field =
-  "min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted";
+  "min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted sm:text-sm file:mr-3 file:rounded-md file:border-0 file:bg-tint file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-accent";
 
 export const panel = "rounded-xl border border-line bg-surface";
 
@@ -82,20 +82,35 @@ export function Field({
 
 export function Badge({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex w-fit items-center rounded-full bg-tint px-2.5 py-1 text-xs font-semibold text-accent">
+    <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-tint px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-accent">
       {children}
     </span>
   );
 }
 
-export function Brand() {
+export function Brand({
+  compact = false,
+  responsive = false,
+}: {
+  compact?: boolean;
+  responsive?: boolean;
+}) {
   return (
     <Link
       to="/"
-      className="inline-flex min-h-11 items-center gap-2.5 text-lg font-extrabold tracking-tight"
+      className="inline-flex min-h-11 min-w-0 items-center gap-2 text-base font-extrabold tracking-tight sm:gap-2.5 sm:text-lg"
     >
-      <img src="/ojt-journey-mark.svg" alt="" className="size-9" />
-      CSP422RLE - CS Praacticum 2 RLE
+      <img src="/ojt-journey-mark.svg" alt="" className="size-8 shrink-0 sm:size-9" />
+      <span className={compact || responsive ? "truncate" : "leading-snug"}>
+        CSP422RLE
+        {compact ? (
+          <span className="sr-only"> - CS Praacticum 2 RLE</span>
+        ) : responsive ? (
+          <span className="hidden lg:inline"> - CS Praacticum 2 RLE</span>
+        ) : (
+          " - CS Praacticum 2 RLE"
+        )}
+      </span>
     </Link>
   );
 }
@@ -145,12 +160,12 @@ export function Heading({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
-        {description && <p className="mt-2 text-muted">{description}</p>}
+    <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-extrabold tracking-tight break-words sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1.5 text-muted sm:mt-2">{description}</p>}
       </div>
-      {actions}
+      {actions && <div className="w-full shrink-0 sm:w-auto">{actions}</div>}
     </div>
   );
 }
@@ -178,17 +193,21 @@ export function Modal({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
         <Dialog.Content
           aria-describedby={undefined}
-          className={`${panel} fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-auto p-5 sm:p-6`}
+          className={`${panel} fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden sm:w-[calc(100%-2rem)]`}
         >
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <Dialog.Title className="text-xl font-bold">{title}</Dialog.Title>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-4 py-3 sm:px-6 sm:py-4">
+            <Dialog.Title className="min-w-0 truncate text-lg font-bold sm:text-xl">
+              {title}
+            </Dialog.Title>
             <Dialog.Close asChild>
-              <Button aria-label="Close" className="size-11 px-0">
+              <Button aria-label="Close" className="size-11 shrink-0 px-0">
                 <X size={18} />
               </Button>
             </Dialog.Close>
           </div>
-          {children}
+          <div className="overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+            {children}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

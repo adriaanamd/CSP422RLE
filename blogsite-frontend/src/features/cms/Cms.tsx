@@ -88,7 +88,10 @@ export function Cms() {
         title="Vlog CMS"
         description="Manage public journal entries separately from the private ledger."
         actions={
-          <Link className={btn({ variant: "primary" })} to="/dashboard/vlog/new">
+          <Link
+            className={btn({ variant: "primary", className: "w-full sm:w-auto" })}
+            to="/dashboard/vlog/new"
+          >
             New post
           </Link>
         }
@@ -139,15 +142,16 @@ export function Cms() {
             <article className="flex flex-wrap items-center justify-between gap-3 p-4" key={p.id}>
               <div className="min-w-0">
                 <h2 className="font-bold break-words">{p.title}</h2>
-                <p className="mt-1 text-muted break-all">
-                  /{p.slug} · {p.views} views
+                <p className="mt-1 text-muted">
+                  <span className="break-all">/{p.slug}</span>{" "}
+                  <span className="whitespace-nowrap">· {p.views} views</span>
                 </p>
                 <div className="mt-2 flex gap-2">
                   <Badge>{p.status}</Badge>
                   {p.pinned && <Badge>Pinned</Badge>}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
                 <Link to={`/dashboard/vlog/${p.id}/edit`} className={btn()}>
                   Edit
                 </Link>
@@ -192,7 +196,7 @@ export function Cms() {
       {deleting && (
         <Modal title="Delete post?" open onOpenChange={(v) => !v && setDeleting(undefined)}>
           <p>This permanently deletes “{deleting.title}” and its comments from this browser.</p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button onClick={() => setDeleting(undefined)}>Cancel</Button>
             <Button
               variant="primary"
@@ -357,17 +361,24 @@ function EditorForm({ saved }: { saved: Post }) {
 
   return (
     <>
-      <Link to="/dashboard/vlog" className={`${btn({ variant: "ghost" })} mb-3`}>
+      <Link
+        to="/dashboard/vlog"
+        className={`${btn({ variant: "ghost", className: "-ml-2 px-2 sm:ml-0 sm:px-4" })} mb-3`}
+      >
         ← Back to posts
       </Link>
       <Heading
         title={saved.id ? "Edit post" : "New vlog post"}
         description="Compose in Markdown. New entries start as drafts."
-        actions={<Button onClick={() => setPreview(true)}>Preview post</Button>}
+        actions={
+          <Button className="w-full sm:w-auto" onClick={() => setPreview(true)}>
+            Preview post
+          </Button>
+        }
       />
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <form
-          className={`${panel} grid gap-4 p-5`}
+          className={`${panel} grid gap-4 p-4 sm:p-5`}
           noValidate
           onSubmit={handleSubmit((value) => save(value))}
         >
@@ -430,7 +441,7 @@ function EditorForm({ saved }: { saved: Post }) {
             <input type="checkbox" {...register("pinned")} /> Pin post in the public vlog
           </label>
           {message && <Notice>{message}</Notice>}
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <Button type="submit" variant="primary" disabled={loadingCover || isSubmitting}>
               Save post
             </Button>
@@ -442,7 +453,7 @@ function EditorForm({ saved }: { saved: Post }) {
             </Button>
           </div>
         </form>
-        <div className={`${panel} min-w-0 p-5`}>
+        <div className={`${panel} hidden min-w-0 p-5 xl:block`}>
           <p className="mb-3 font-semibold text-accent">Live preview · not published</p>
           <PostPreview post={renderPost} />
         </div>
@@ -483,10 +494,13 @@ function Summary({ posts, comments }: { posts: Post[]; comments: Comment[] }) {
   ];
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-      {metrics.map((metric) => (
-        <div className={`${panel} p-4`} key={metric.label}>
-          <p className="text-muted">{metric.label}</p>
-          <p className="mt-1 text-2xl font-extrabold">{metric.value}</p>
+      {metrics.map((metric, index) => (
+        <div
+          className={`${panel} p-3 sm:p-4 ${index === metrics.length - 1 ? "col-span-2 sm:col-span-1" : ""}`}
+          key={metric.label}
+        >
+          <p className="text-xs text-muted sm:text-sm">{metric.label}</p>
+          <p className="mt-1 text-xl font-extrabold sm:text-2xl">{metric.value}</p>
         </div>
       ))}
     </div>
@@ -524,7 +538,7 @@ function Engagement({ posts, compact = false }: { posts: Post[]; compact?: boole
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={[...dates.values()].slice(-20)}
-                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
               >
                 <CartesianGrid stroke="var(--line)" vertical={false} />
                 <XAxis
@@ -533,7 +547,7 @@ function Engagement({ posts, compact = false }: { posts: Post[]; compact?: boole
                   minTickGap={16}
                 />
                 <YAxis
-                  width={36}
+                  width={34}
                   tick={{ fill: "var(--muted)", fontSize: 12 }}
                   allowDecimals={false}
                 />
@@ -640,9 +654,14 @@ export function Comments() {
         title="Comment moderation"
         description="Only approved comments appear in the public vlog."
       />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {["Pending", "Approved", "Rejected", ""].map((f) => (
-          <Button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>
+          <Button
+            key={f}
+            className="shrink-0 whitespace-nowrap"
+            aria-pressed={f === filter}
+            onClick={() => setFilter(f)}
+          >
             {f || "All comments"} · {state.comments.filter((c) => !f || c.status === f).length}
           </Button>
         ))}
@@ -678,7 +697,7 @@ export function Comments() {
       {remove && (
         <Modal open title="Delete comment?" onOpenChange={(v) => !v && setRemove(undefined)}>
           <p>This removes the comment permanently from this browser.</p>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button onClick={() => setRemove(undefined)}>Cancel</Button>
             <Button variant="primary" onClick={() => change(remove)}>
               Delete comment

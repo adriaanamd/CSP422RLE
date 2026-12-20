@@ -38,7 +38,7 @@ export function published(posts: Post[]): Post[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-const shell = "mx-auto w-full max-w-[1280px] px-5 sm:px-9 lg:px-14";
+const shell = "mx-auto w-full max-w-[1280px] px-4 sm:px-9 lg:px-14";
 
 export function PublicLayout() {
   const { role } = useStore();
@@ -46,12 +46,14 @@ export function PublicLayout() {
     <>
       <header className="border-b border-line bg-surface">
         <div
-          className={`${shell} flex min-h-[74px] flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2`}
+          className={`${shell} grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 sm:flex sm:min-h-[74px] sm:justify-between sm:gap-4 sm:py-2`}
         >
-          <Brand />
+          <div className="min-w-0 py-2 sm:py-0">
+            <Brand responsive />
+          </div>
           <nav
             aria-label="Public navigation"
-            className="order-3 flex w-full items-center justify-center gap-7 sm:order-none sm:w-auto"
+            className="col-span-2 -mx-4 grid grid-cols-3 border-t border-line sm:mx-0 sm:flex sm:items-center sm:gap-7 sm:border-t-0"
           >
             {[
               ["/", "Home"],
@@ -63,26 +65,32 @@ export function PublicLayout() {
                 to={url}
                 end={url === "/"}
                 className={({ isActive }) =>
-                  `inline-flex min-h-11 items-center border-b-2 px-1 font-semibold ${isActive ? "border-accent text-accent" : "border-transparent text-muted hover:text-ink"}`
+                  `inline-flex min-h-11 items-center justify-center border-b-2 px-2 text-sm font-semibold whitespace-nowrap sm:px-1 ${isActive ? "border-accent bg-tint/50 text-accent sm:bg-transparent" : "border-transparent text-muted hover:text-ink"}`
                 }
               >
                 {name}
               </NavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 py-2 sm:gap-3 sm:py-0">
             <Theme />
-            <Link className={btn({ variant: "solid" })} to={role ? "/dashboard" : "/login"}>
-              <LogIn size={16} />
+            <Link
+              className={btn({
+                variant: "solid",
+                className: "gap-1.5 px-3 whitespace-nowrap sm:gap-2 sm:px-4",
+              })}
+              to={role ? "/dashboard" : "/login"}
+            >
+              <LogIn size={16} className="hidden min-[360px]:block" />
               {role ? "Dashboard" : "Sign in"}
             </Link>
           </div>
         </div>
       </header>
       <Outlet />
-      <footer className="mt-14 border-t border-line bg-surface">
+      <footer className="mt-12 border-t border-line bg-surface sm:mt-14">
         <div
-          className={`${shell} flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-5`}
+          className={`${shell} flex flex-col items-start gap-2 py-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-5 sm:gap-y-2 sm:py-5`}
         >
           <Brand />
           <p className="text-muted">A Practicum II journal · Academic Year 2026–2027</p>
@@ -102,30 +110,32 @@ export function Home() {
   const { state } = useStore();
   return (
     <main className={shell}>
-      <section className="grid items-center gap-8 border-b border-line pt-10 pb-10 sm:pt-13 sm:pb-12 lg:grid-cols-[1fr_0.94fr] lg:gap-14">
+      <section className="grid items-center gap-7 border-b border-line pt-7 pb-8 sm:gap-8 sm:pt-13 sm:pb-12 lg:grid-cols-[1fr_0.94fr] lg:gap-14">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-[#e8cdbb] bg-tint px-3 py-1.5 text-xs font-bold tracking-[.12em] text-accent uppercase">
             <span className="size-1.5 rounded-full bg-accent" /> Practicum II{" "}
             <span aria-hidden>·</span> AY 2026–2027
           </div>
-          <h1 className="mt-5 text-[clamp(3.15rem,6.2vw,5.55rem)] leading-[.99] font-[850] tracking-[-.075em]">
+          <h1 className="mt-4 text-[clamp(2.5rem,11vw,5.55rem)] leading-[.99] font-[850] tracking-[-.075em] sm:mt-5">
             Learning by
             <br />
             <span className="text-accent">doing.</span>
           </h1>
-          <p className="mt-5 text-xl font-bold tracking-tight">Hi, I’m {state.profile.student}</p>
+          <p className="mt-4 text-lg font-bold tracking-tight sm:mt-5 sm:text-xl">
+            Hi, I’m {state.profile.student}
+          </p>
           <p className="mt-2 flex items-center gap-2 text-muted">
             <GraduationCap size={19} className="shrink-0 text-accent" />
             {state.profile.program}
           </p>
-          <p className="mt-5 max-w-[44ch] text-base leading-[1.75] text-muted">
+          <p className="mt-4 max-w-[44ch] text-base leading-[1.7] text-muted sm:mt-5 sm:leading-[1.75]">
             {state.profile.publicPlacement}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/vlog" className={btn({ variant: "primary" })}>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
+            <Link to="/vlog" className={`${btn({ variant: "primary" })} w-full sm:w-auto`}>
               <BookOpen size={17} /> Explore the vlog <ArrowRight size={17} />
             </Link>
-            <Link to="/about" className={btn()}>
+            <Link to="/about" className={`${btn()} w-full sm:w-auto`}>
               About this journey <ArrowUpRight size={16} />
             </Link>
           </div>
@@ -136,7 +146,7 @@ export function Home() {
             alt="A warmly lit developer workspace with two monitors at dusk"
             className="aspect-[1.38] w-full object-cover"
           />
-          <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-[#1c231e]/95 px-5 py-3.5 text-white sm:px-6">
+          <figcaption className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-[#1c231e]/95 px-4 py-3 text-white sm:px-6 sm:py-3.5">
             <div>
               <p className="text-xs font-bold tracking-[.15em] text-[#ffc49d] uppercase">
                 The practicum journal
@@ -160,7 +170,7 @@ export function Home() {
               Weekly notes on the work, the lessons, and everything in between.
             </p>
           </div>
-          <Link to="/vlog" className={btn()}>
+          <Link to="/vlog" className={`${btn()} w-full sm:w-auto`}>
             View all posts <ArrowRight size={16} />
           </Link>
         </div>
@@ -173,23 +183,25 @@ export function Home() {
 export function About() {
   const { state } = useStore();
   return (
-    <main className={`${shell} py-12`}>
-      <div className="grid items-center gap-8 lg:grid-cols-2">
+    <main className={`${shell} py-8 sm:py-12`}>
+      <div className="grid items-center gap-7 sm:gap-8 lg:grid-cols-2">
         <div>
           <Badge>Practicum II · AY 2026–2027</Badge>
-          <h1 className="my-4 text-5xl font-extrabold tracking-tight">About the journey</h1>
-          <p className="text-xl font-bold">{state.profile.student}</p>
+          <h1 className="my-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
+            About the journey
+          </h1>
+          <p className="text-lg font-bold sm:text-xl">{state.profile.student}</p>
           <p className="mt-2 flex items-center gap-2 text-muted">
-            <GraduationCap size={18} /> {state.profile.program}
+            <GraduationCap size={18} className="shrink-0" /> {state.profile.program}
           </p>
-          <p className="mt-6 max-w-prose text-base leading-7 text-muted">
+          <p className="mt-5 max-w-prose text-base leading-7 text-muted sm:mt-6">
             {state.profile.publicPlacement}
           </p>
           <p className="mt-4 max-w-prose text-base leading-7 text-muted">
             This public journal shares demonstration reflections, not attendance or workplace
             evidence. The private practicum workspace is separate.
           </p>
-          <Link to="/vlog" className={`${btn({ variant: "primary" })} mt-6`}>
+          <Link to="/vlog" className={`${btn({ variant: "primary" })} mt-6 w-full sm:w-auto`}>
             Read the journal <ArrowRight size={16} />
           </Link>
         </div>
@@ -256,14 +268,17 @@ export function Vlog() {
   const pages = Math.max(1, Math.ceil(list.length / 6));
   const now = Math.min(pages, page);
   return (
-    <main className={`${shell} py-11`}>
+    <main className={`${shell} py-8 sm:py-11`}>
       <Badge>The practicum journal</Badge>
-      <h1 className="mt-3 text-5xl font-extrabold tracking-tight">Internship vlog</h1>
-      <p className="mt-3 text-base text-muted">
+      <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-5xl">Internship vlog</h1>
+      <p className="mt-2.5 text-base text-muted sm:mt-3">
         Demonstration stories, lessons, and reflections from the internship journey.
       </p>
-      <label className="relative my-7 block max-w-md">
-        <Search size={18} className="absolute top-3.5 left-3 text-muted" />
+      <label className="relative my-5 block max-w-md sm:my-7">
+        <Search
+          size={18}
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+        />
         <input
           aria-label="Search posts"
           placeholder="Search posts…"
@@ -277,11 +292,11 @@ export function Vlog() {
       </label>
       <PostGrid posts={list.slice((now - 1) * 6, now * 6)} />
       {pages > 1 && (
-        <div className="mt-6 flex items-center gap-4">
+        <div className="mt-6 flex items-center justify-between gap-2 sm:justify-start sm:gap-4">
           <Button disabled={now === 1} onClick={() => setPage(now - 1)}>
             Previous
           </Button>
-          <span>
+          <span className="text-center text-sm text-muted">
             Page {now} of {pages}
           </span>
           <Button disabled={now === pages} onClick={() => setPage(now + 1)}>
@@ -313,7 +328,7 @@ export function ArticleContent({ post, onPlay }: { post: Post; onPlay?: () => vo
   const id = videoId(post.youtube);
   return (
     <>
-      <div className="space-y-4 text-base leading-8 text-muted [&_a]:text-accent [&_a]:underline [&_h1]:text-2xl [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink [&_img]:max-w-full [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-auto [&_ul]:list-disc [&_ul]:pl-6">
+      <div className="space-y-4 text-base leading-7 break-words text-muted sm:leading-8 [&_a]:break-all [&_a]:text-accent [&_a]:underline [&_code]:break-words [&_h1]:text-2xl [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink [&_img]:max-w-full [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-paper [&_pre]:p-3 [&_pre]:text-sm [&_ul]:list-disc [&_ul]:pl-6">
         <ReactMarkdown>{post.body}</ReactMarkdown>
       </div>
       {id &&
@@ -420,13 +435,18 @@ export function Article() {
     return <Missing />;
   }
   return (
-    <main className={`${shell} py-8`}>
-      <Link to="/vlog" className={btn({ variant: "ghost" })}>
+    <main className={`${shell} py-5 sm:py-8`}>
+      <Link
+        to="/vlog"
+        className={btn({ variant: "ghost", className: "-ml-2 px-2 sm:ml-0 sm:px-4" })}
+      >
         <ArrowLeft size={16} /> All entries
       </Link>
-      <article className="mx-auto max-w-3xl py-6">
+      <article className="mx-auto max-w-3xl py-4 sm:py-6">
         <Badge>{post.category || "Journal"} · Demonstration</Badge>
-        <h1 className="my-4 text-4xl font-extrabold tracking-tight sm:text-5xl">{post.title}</h1>
+        <h1 className="my-3 text-2xl leading-tight font-extrabold tracking-tight break-words sm:my-4 sm:text-4xl lg:text-5xl">
+          {post.title}
+        </h1>
         <p className="mb-5 flex flex-wrap items-center gap-3 text-muted">
           {pretty(post.date)}{" "}
           <span className="inline-flex items-center gap-1.5">
@@ -510,7 +530,7 @@ export function Article() {
               />
             </Field>
             {notice && <Notice>{notice}</Notice>}
-            <Button type="submit" variant="primary" className="w-fit">
+            <Button type="submit" variant="primary" className="w-full sm:w-fit">
               Submit comment
             </Button>
           </form>

@@ -65,10 +65,10 @@ export default function Audit() {
       ) : (
         <div className={`${panel} divide-y divide-line`}>
           {events.map((event) => (
-            <details key={event.id} className="p-4">
-              <summary className="min-h-11 cursor-pointer py-2 font-bold">
+            <details key={event.id} className="p-3.5 sm:p-4">
+              <summary className="min-h-11 cursor-pointer py-2 font-bold break-words">
                 {event.action} · {event.entity} · {event.record}
-                <span className="ml-2 font-normal text-muted">
+                <span className="mt-0.5 block text-xs font-normal text-muted sm:mt-0 sm:ml-2 sm:inline sm:text-sm">
                   {pretty(event.date)} {clock(event.date)}
                 </span>
               </summary>
@@ -88,7 +88,7 @@ export default function Audit() {
                   ).map(([label, value]) => (
                     <div className="min-w-0 rounded-lg bg-paper p-3" key={label}>
                       <b>{label}</b>
-                      <pre className="mt-2 break-all whitespace-pre-wrap text-sm">
+                      <pre className="mt-2 overflow-x-auto text-xs break-all whitespace-pre-wrap sm:text-sm">
                         {serializeAuditValue(value)}
                       </pre>
                     </div>

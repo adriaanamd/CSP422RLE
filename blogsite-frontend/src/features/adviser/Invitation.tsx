@@ -162,7 +162,7 @@ export default function Invitation() {
       />
 
       <div className="grid max-w-2xl gap-4">
-        <section className={`${panel} grid gap-4 p-5`}>
+        <section className={`${panel} grid gap-4 p-4 sm:p-5`}>
           <form className="grid gap-3" onSubmit={(e) => void saveAdviser(e)}>
             <Field label="Practicum adviser">
               <input
@@ -173,13 +173,13 @@ export default function Invitation() {
               />
             </Field>
 
-            <Button className="w-fit" type="submit" disabled={busy}>
+            <Button className="w-full sm:w-fit" type="submit" disabled={busy}>
               Save adviser name
             </Button>
           </form>
         </section>
 
-        <section className={`${panel} grid gap-4 p-5`}>
+        <section className={`${panel} grid gap-4 p-4 sm:p-5`}>
           <Notice>
             Invitations are email-bound, single-use, and valid for seven days. The adviser cannot
             edit or approve attendance.
@@ -196,7 +196,7 @@ export default function Invitation() {
               />
             </Field>
 
-            <Button className="w-fit" type="submit" variant="primary" disabled={busy}>
+            <Button className="w-full sm:w-fit" type="submit" variant="primary" disabled={busy}>
               Generate invitation
             </Button>
           </form>
@@ -223,7 +223,7 @@ export default function Invitation() {
                 </Field>
               )}
 
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
                 {activeInvite && href && (
                   <>
                     <Button onClick={() => void copyText(href, "Invitation link copied.")}>
@@ -247,14 +247,14 @@ export default function Invitation() {
 
               {activeInvite && emailHtml && (
                 <details className="rounded-xl border border-line bg-paper p-3">
-                  <summary className="cursor-pointer text-sm font-semibold text-ink">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
                     Preview invitation email HTML
                   </summary>
                   <iframe
                     title="Adviser invitation email preview"
                     sandbox=""
                     srcDoc={emailHtml}
-                    className="mt-3 h-[520px] w-full rounded-lg border border-line bg-white"
+                    className="mt-3 h-[380px] w-full rounded-lg border border-line bg-white sm:h-[520px]"
                   />
                 </details>
               )}

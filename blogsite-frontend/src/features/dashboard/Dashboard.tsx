@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -60,6 +60,23 @@ export function WorkLayout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ojt-sidebar") === "true");
   const [mobile, setMobile] = useState(false);
   const location = useLocation();
+  useEffect(() => {
+    if (!mobile) {
+      return;
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobile(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobile]);
   const groups =
     role === "student"
       ? ([
@@ -76,23 +93,23 @@ export function WorkLayout() {
     <div className="min-h-screen bg-paper lg:flex">
       <aside
         aria-label="Workspace sidebar"
-        className={`${mobile ? "flex" : "hidden"} fixed inset-y-0 left-0 z-30 w-64 shrink-0 flex-col overflow-auto border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen ${collapsed ? "lg:w-[78px]" : "lg:w-64"} p-3`}
+        className={`${mobile ? "flex" : "hidden"} fixed inset-y-0 left-0 z-30 w-[min(18rem,calc(100vw-2.5rem))] shrink-0 flex-col overflow-auto border-r border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:sticky lg:top-0 lg:flex lg:h-screen ${collapsed ? "lg:w-[78px]" : "lg:w-64"}`}
       >
         <div
           className={`flex min-h-12 items-center ${collapsed ? "lg:justify-center" : "justify-between"} gap-2`}
         >
-          <div className={collapsed ? "lg:hidden" : ""}>
-            <Brand />
+          <div className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
+            <Brand compact />
           </div>
           <Button
-            className="size-11 px-0 lg:hidden"
+            className="size-11 shrink-0 px-0 lg:hidden"
             aria-label="Close navigation"
             onClick={() => setMobile(false)}
           >
             <X size={18} />
           </Button>
           <Button
-            className="hidden size-11 px-0 lg:inline-flex"
+            className="hidden size-11 shrink-0 px-0 lg:inline-flex"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={() => {
               localStorage.setItem("ojt-sidebar", String(!collapsed));
@@ -144,30 +161,39 @@ export function WorkLayout() {
         />
       )}
       <div className="min-w-0 flex-1">
-        <header className="flex min-h-[69px] flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-line bg-surface px-4 py-2 sm:px-7">
-          <div className="flex items-center gap-2.5">
+        <header className="sticky top-0 z-10 flex min-h-15 items-center justify-between gap-2 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur-sm sm:min-h-[69px] sm:px-7">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
             <Button
               aria-label="Open navigation"
               aria-expanded={mobile}
               onClick={() => setMobile(!mobile)}
-              className="size-11 px-0 lg:hidden"
+              className="size-11 shrink-0 px-0 lg:hidden"
             >
               <Menu size={19} />
             </Button>
-            <div>
-              <p className="font-bold">
+            <div className="min-w-0">
+              <p className="truncate font-bold">
                 {role === "student"
                   ? state.profile.student
                   : state.adviserAccount?.name || state.profile.adviser}
               </p>
-              <p className="text-muted">
+              <p className="truncate text-xs text-muted sm:text-sm">
                 {role === "student" ? "Student workspace" : "Adviser · Read only"}
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Link to="/" className={btn({ variant: "ghost" })}>
-              Public site <ArrowUpRight size={16} />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/"
+              aria-label="Public site"
+              title="Public site"
+              className={btn({
+                variant: "ghost",
+                className: "min-w-11 px-0 whitespace-nowrap sm:px-4",
+              })}
+            >
+              <span className="hidden sm:inline">Public site</span>
+              <ArrowUpRight size={16} />
             </Link>
             <Theme />
           </div>
@@ -175,7 +201,7 @@ export function WorkLayout() {
         <main className="mx-auto max-w-[1500px] p-4 sm:p-7">
           <Outlet />
         </main>
-        <footer className="px-4 pb-6 text-muted sm:px-7">
+        <footer className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-xs text-muted sm:px-7 sm:text-sm">
           Frontend demonstration · Data remains in this browser.
         </footer>
       </div>
@@ -242,11 +268,13 @@ export function Dashboard() {
         {metrics.map(({ label, value, icon: MetricIcon }) => {
           return (
             <div key={label} className={`${panel} p-3 sm:p-4`}>
-              <div className="flex items-center gap-2 text-muted">
-                <MetricIcon size={17} className="shrink-0 text-accent" />
-                {label}
+              <div className="flex items-center gap-1.5 text-xs text-muted sm:gap-2 sm:text-sm">
+                <MetricIcon size={16} className="shrink-0 text-accent" />
+                <span className="truncate">{label}</span>
               </div>
-              <p className="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">{value}</p>
+              <p className="mt-1.5 text-lg font-extrabold tracking-tight sm:mt-2 sm:text-2xl">
+                {value}
+              </p>
             </div>
           );
         })}
@@ -267,15 +295,15 @@ export function Dashboard() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div>
-            <p className="text-muted">Completed days</p>
+            <p className="text-xs text-muted sm:text-sm">Completed days</p>
             <b>{daysComplete}</b>
           </div>
           <div>
-            <p className="text-muted">Pending / incomplete</p>
+            <p className="text-xs text-muted sm:text-sm">Pending / incomplete</p>
             <b>{rows.filter((d) => !complete(d) || d.status !== "Credited").length}</b>
           </div>
-          <div>
-            <p className="text-muted">Today · Manila</p>
+          <div className="col-span-2 flex items-center justify-between gap-2 border-t border-line pt-2.5 sm:col-span-1 sm:block sm:border-t-0 sm:pt-0">
+            <p className="text-xs text-muted sm:text-sm">Today · Manila</p>
             <Badge>{current?.status || "Not started"}</Badge>
           </div>
         </div>
@@ -285,16 +313,16 @@ export function Dashboard() {
           <h2 className="text-lg font-bold">Cumulative progress</h2>
           <p className="mb-3 text-muted">Credited hours over time</p>
           {data.length ? (
-            <div className="h-60">
+            <div className="h-52 sm:h-60">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                <LineChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                   <CartesianGrid stroke="var(--line)" vertical={false} />
                   <XAxis
                     dataKey="label"
                     minTickGap={20}
                     tick={{ fill: "var(--muted)", fontSize: 12 }}
                   />
-                  <YAxis width={38} tick={{ fill: "var(--muted)", fontSize: 12 }} />
+                  <YAxis width={34} tick={{ fill: "var(--muted)", fontSize: 12 }} />
                   <Tooltip
                     contentStyle={{
                       background: "var(--surface)",
@@ -322,11 +350,11 @@ export function Dashboard() {
           <p className="mb-3 text-muted">Logged and credited, grouped by Monday</p>
           {weekly.size ? (
             <>
-              <div className="h-60">
+              <div className="h-52 sm:h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={[...weekly.values()].slice(-8)}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                    margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
                   >
                     <CartesianGrid stroke="var(--line)" vertical={false} />
                     <XAxis
@@ -334,7 +362,7 @@ export function Dashboard() {
                       minTickGap={14}
                       tick={{ fill: "var(--muted)", fontSize: 12 }}
                     />
-                    <YAxis width={38} tick={{ fill: "var(--muted)", fontSize: 12 }} />
+                    <YAxis width={34} tick={{ fill: "var(--muted)", fontSize: 12 }} />
                     <Tooltip
                       contentStyle={{
                         background: "var(--surface)",
@@ -362,9 +390,15 @@ export function Dashboard() {
         </section>
       </div>
       <section className="my-5">
-        <div className="mb-2 flex flex-wrap items-center justify-between">
-          <h2 className="text-lg font-bold">Recent attendance</h2>
-          <Link className={btn({ variant: "ghost" })} to="/dashboard/ledger">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-lg font-bold">Recent attendance</h2>
+          <Link
+            className={btn({
+              variant: "ghost",
+              className: "-mr-2 shrink-0 px-2.5 whitespace-nowrap sm:mr-0 sm:px-4",
+            })}
+            to="/dashboard/ledger"
+          >
             Open ledger <ArrowUpRight size={15} />
           </Link>
         </div>
@@ -372,19 +406,27 @@ export function Dashboard() {
       </section>
       {role === "student" && (
         <section className={`${panel} p-4`}>
-          <div className="flex flex-wrap items-center justify-between">
-            <h2 className="text-lg font-bold">Recent administrative activity</h2>
-            <Link className={btn({ variant: "ghost" })} to="/dashboard/audit">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h2 className="min-w-0 text-base font-bold sm:text-lg">
+              Recent administrative activity
+            </h2>
+            <Link
+              className={btn({
+                variant: "ghost",
+                className: "-mr-2 shrink-0 px-2.5 whitespace-nowrap sm:mr-0 sm:px-4",
+              })}
+              to="/dashboard/audit"
+            >
               View audit log
             </Link>
           </div>
           {state.audit.slice(0, 4).map((e) => (
             <div
               key={e.id}
-              className="flex flex-wrap justify-between gap-2 border-t border-line py-3"
+              className="flex flex-col gap-0.5 border-t border-line py-3 sm:flex-row sm:flex-wrap sm:justify-between sm:gap-2"
             >
-              <p>{e.summary}</p>
-              <p className="text-muted">{pretty(e.date)}</p>
+              <p className="break-words">{e.summary}</p>
+              <p className="shrink-0 text-xs text-muted sm:text-sm">{pretty(e.date)}</p>
             </div>
           ))}
         </section>
